@@ -1,0 +1,86 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic a = ViewData["a"];
+    dynamic latest = ViewData["latest"];
+    dynamic month = ViewData["month"];
+    dynamic new_ = ViewData["new"];
+    dynamic q = ViewData["q"];
+    dynamic rows = ViewData["rows"];
+    dynamic total = ViewData["total"];
+}
+ 
+
+@{ ViewData["title"] = "Announcements"; }
+@{ ViewData["nav"] = "announcements"; }
+@{ ViewData["footer"] = "1"; }
+@section crumbs {
+      <a href="@(Blade.Route("home"))">Home</a><i class="bi bi-chevron-right" style="font-size:11px;"></i>
+      <span class="cur">Announcements</span>
+}
+
+    <div class="ann-hero">
+      <div class="eyebrow" style="color:var(--sky);display:flex;align-items:center;gap:10px;"><i class="bi bi-megaphone-fill"></i> From the platform admin</div>
+      <h1>Announcements</h1>
+      <p>Policy updates, new features and important dates for JIC Swap. Active announcements also appear on the home page
+         and under every student's bell.</p>
+      @if (Php.Truthy(latest)) {<text>
+      <a href="#@(latest.Reference)" class="btn-white" style="margin-top:22px;"><i class="bi bi-lightning-charge-fill" style="color:var(--gold);"></i> Latest: @(Str.Limit(latest.Title, 60))</a>
+      </text>}
+    </div>
+    <div class="section" style="padding-top:34px;">
+      <form class="ann-toolbar" method="get" action="@(Blade.Route("announcements.index"))">
+        <div style="font-size:14px;color:var(--muted);">
+          @if (((q != ""))) {<text>
+          <strong style="color:var(--ink);">@(rows.Total())</strong> @((((rows.Total() == 1)) ? "result" : "results")) for "@(q)" · <a href="@(Blade.Route("announcements.index"))">Show all</a>
+          </text>} else {<text>
+          <strong style="color:var(--ink);">@(total)</strong> current @((((total == 1)) ? "announcement" : "announcements"))
+          </text>}
+        </div>
+        <label class="ann-search"><i class="bi bi-search" style="color:var(--muted);"></i>
+          <input type="search" name="q" value="@(q)" maxlength="100" placeholder="Search announcements" aria-label="Search announcements"></label>
+      </form>
+
+      @if (Php.IsEmpty(rows)) {<text>
+@await Html.IncludeAsync("public.partials.ann-cards", new Dictionary<string, object?> { ["rows"] = rows })
+      </text>} else {<text>
+      <div class="ann-timeline">
+        @{
+month = null;
+}
+        @foreach (dynamic __it1 in Php.Iter(rows)) { a = __it1;<text>
+          @if (((month != Php.Format(a.PostedDate, "F Y")))) {<text>
+            @{
+month = Php.Format(a.PostedDate, "F Y");
+}
+            <div class="ann-month">@(month)</div>
+          </text>}
+          @{
+new_ = (((a.Status == "Active")) && Php.Gte(a.PostedDate, Php.SubDays(Php.Now(), 14)));
+}
+          <article class="ann-card sw-reveal @((((a.Status == "Archived")) ? "archived" : ""))" id="@(a.Reference)">
+            <span class="ann-dot"></span>
+            <div class="ann-card-top">
+              <div style="display:flex;gap:14px;align-items:center;">
+                <span class="ann-icon"><i class="bi @((((a.Status == "Archived")) ? "bi-archive" : "bi-megaphone"))"></i></span>
+                <div><h3 style="margin:0;">@(a.Title)</h3><div class="small-txt muted mono">@(a.Reference)</div></div>
+              </div>
+              @if (Php.Truthy(new_)) {<text><span class="ann-new"><i></i> New</span></text>} else {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "announcement", ["value"] = a.Status }, new Dictionary<string, object?> {  })</text>}
+            </div>
+            <p>@(a.Message)</p>
+            <div class="ann-meta"><span><i class="bi bi-calendar3"></i> Published @(Php.Format(a.PostedDate, "l d F Y"))</span><span>@(Php.DiffForHumans(a.PostedDate))</span></div>
+          </article>
+        </text>}
+      </div>
+      @if (rows.HasPages()) {<text>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:22px;">
+        <span class="small-txt muted">Showing @(rows.FirstItem()) - @(rows.LastItem()) of @(rows.Total()) announcements</span>
+        <div style="display:flex;gap:8px;">
+          @if (Php.Truthy(rows.PreviousPageUrl())) {<text><a href="@(rows.PreviousPageUrl())" class="btn-ghost btn-sm-jic"><i class="bi bi-chevron-left"></i></a></text>}
+          @if (Php.Truthy(rows.NextPageUrl())) {<text><a href="@(rows.NextPageUrl())" class="btn-ghost btn-sm-jic"><i class="bi bi-chevron-right"></i></a></text>}
+        </div>
+      </div>
+      </text>}
+      </text>}
+    </div>
+

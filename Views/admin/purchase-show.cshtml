@@ -1,0 +1,77 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic m = ViewData["m"];
+    dynamic messages = ViewData["messages"];
+    dynamic order = ViewData["order"];
+    dynamic p = ViewData["p"];
+}
+ 
+
+@{ ViewData["title"] = order.Reference; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Admin", Blade.Route("admin.dashboard")), ("Purchases", Blade.Route("admin.purchases.index")), (order.Reference, null)) })}
+
+@{
+l = order.Listing;
+p = order.Payment;
+}
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">04</span><span class="sec-rule"></span></div>
+          <h1>Purchase <span class="mono" style="font-size:28px;">@(order.Reference)</span></h1>
+          <p class="muted" style="margin-top:6px;">@(l.Title) · buyer @(("@" + order.Buyer.Username)) · seller @(("@" + l.Seller.Username))</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = order.Status }, new Dictionary<string, object?> { ["style"] = "font-size:13px;padding:8px 14px;" })
+          <a href="@(Blade.Route("admin.purchases.invoice", order))" target="_blank" rel="noopener" class="btn-jic"><i class="bi bi-printer"></i> Print invoice</a></div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Order details</h4><span class="ref">@(l.Reference)</span></div>
+            <div class="panel-body">
+              <div class="panel-row"><span class="muted">Ordered on</span><span>@(Php.Format(order.OrderDate, "d M Y, g:i A"))</span></div>
+              <div class="panel-row"><span class="muted">Meeting</span><span>@(order.MeetingPoint) · @(Php.Format(order.MeetingTime, "d M Y, g:i A"))</span></div>
+              <div class="panel-row"><span class="muted">Delivered on</span><span>@(Php.Coalesce((Func<object?>)(() => order.DeliveredDate?.Format("d M Y, g:i A")), "-"))</span></div>
+              <div class="panel-row"><span class="muted">Completed on</span><span>@(Php.Coalesce((Func<object?>)(() => order.CompletedDate?.Format("d M Y, g:i A")), "-"))</span></div>
+              <div class="panel-row"><span class="muted">Review</span><span>@((Php.Truthy(order.Review) ? ((order.Review.Rating + " ★ · ") + (Php.Or(order.Review.Comment, "no comment"))) : "-"))</span></div>
+              <div class="panel-row"><span class="muted">Return</span><span>@if (Php.Truthy(order.ReturnRequest)) {<text><a href="@(Blade.Route("admin.returns.show", order.ReturnRequest))" style="color:var(--navy);">@(order.ReturnRequest.Reference)</a> · @(order.ReturnRequest.Status)</text>} else {<text>-</text>}</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Messages about this listing</h4><span class="small-txt muted">Buyer and seller</span></div>
+            <div class="chat-thread" style="min-height:0;">
+              @if (Php.Count(messages) > 0) { foreach (dynamic __it1 in Php.Iter(messages)) { m = __it1;<text>
+              <div class="bubble @((((m.SenderID == order.BuyerID)) ? "bubble-in" : "bubble-out"))">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(m.Content))))
+                <span class="bubble-time">@(("@" + m.Sender.Username)) · @(Php.Format(m.SentDate, "d M · g:i A"))</span></div>
+              </text>} } else {<text>
+              <p class="small-txt muted">No messages.</p>
+              </text>}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Payment</h4>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = p.Status }, new Dictionary<string, object?> {  })</div>
+            <div class="panel-body">
+              <div class="earn-row"><span class="muted">Amount</span><span class="mono">@(Helpers.Sar(order.Amount, 2))</span></div>
+              <div class="earn-row"><span class="muted">Commission (5%)</span><span class="mono">@(Helpers.Sar(order.CommissionFee, 2))</span></div>
+              <div class="earn-row"><span class="muted">Seller earnings</span><span class="mono">@(Helpers.Sar(order.Earnings, 2))</span></div>
+              <div class="earn-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px;"><span class="muted">Method</span><span><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod)</span></div>
+              <div class="earn-row"><span class="muted">Reference</span><span class="mono small-txt">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "-"))</span></div>
+              <div class="earn-row"><span class="muted">Payment date</span><span class="mono small-txt">@(Php.Format(p.PaymentDate, "d M Y, g:i A"))</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Students</h4></div>
+            <div class="panel-body">
+              <div class="panel-row" style="padding-top:0;"><span class="muted">Buyer</span><a href="@(Blade.Route("admin.students.show", order.Buyer))" style="color:var(--navy);">@(order.Buyer.FullName) · @(("@" + order.Buyer.Username))</a></div>
+              <div class="panel-row"><span class="muted">Seller</span><a href="@(Blade.Route("admin.students.show", l.Seller))" style="color:var(--navy);">@(l.Seller.FullName) · @(("@" + l.Seller.Username))</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

@@ -1,0 +1,157 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic d = ViewData["d"];
+    dynamic day = ViewData["day"];
+    dynamic days = ViewData["days"];
+    dynamic docs = ViewData["docs"];
+    dynamic f = ViewData["f"];
+    dynamic images = ViewData["images"];
+    dynamic k = ViewData["k"];
+    dynamic kb = ViewData["kb"];
+    dynamic lbl = ViewData["lbl"];
+    dynamic loop = ViewData["loop"];
+    dynamic m = ViewData["m"];
+    dynamic n = ViewData["n"];
+    dynamic proofErr = ViewData["proofErr"];
+    dynamic proofs = ViewData["proofs"];
+    dynamic t = ViewData["t"];
+    dynamic times = ViewData["times"];
+    dynamic unit = ViewData["unit"];
+    dynamic v = ViewData["v"];
+}
+ 
+
+@{ ViewData["title"] = "Offer a service"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (((!Php.Truthy(d["edit_id"]) ? "Post a listing" : "Edit listing")), Blade.Route("listings.create")), ("Service details", null)) })}
+@{
+n = Php.Count(Blade.ErrorKeys());
+v = ((Php.PhpFn)(__a => { dynamic _k = Php.Arg(__a, 0); dynamic _def = Php.Arg(__a, 1, ""); return Blade.Old(_k, Php.Coalesce((Func<object?>)(() => d[_k]), _def)); }));
+days = Php.ToArray(Blade.Old("days", Php.Coalesce((Func<object?>)(() => d["days"]), new PhpArray())));
+times = new PhpArray();
+for (m = (6 * 60); ((m <= ((23 * 60) + 30))); m += 30) { t = Php.AddMinutes(Php.Today(), m); times[Php.Format(t, "H:i")] = Php.Format(t, "g:i A"); }
+proofs = Php.Coalesce((Func<object?>)(() => d["proof_files"]), new PhpArray());
+images = Php.ArrayValues(Php.ArrayFilter(proofs, ((Php.PhpFn)(__a => { dynamic _f = Php.Arg(__a, 0); return _f["image"]; }))));
+docs = Php.ArrayValues(Php.ArrayFilter(proofs, ((Php.PhpFn)(__a => { dynamic _f = Php.Arg(__a, 0); return !Php.Truthy(_f["image"]); }))));
+unit = v("PriceUnit", "Hour");
+proofErr = (Blade.HasError("proof_files") || Blade.HasError("proof_files.*"));
+kb = ((Php.PhpFn)(__a => { dynamic _b = Php.Arg(__a, 0); return (((_b == null)) ? "" : ((((_b >= 1048576)) ? (Helpers.NumberFormat((_b / 1048576), 1) + " MB") : (Helpers.NumberFormat((_b / 1024)) + " KB")))); }));
+}
+@section summary_buttons {
+              <button type="submit" form="serviceForm" class="btn-jic btn-block btn-lg-jic" style="margin-top:16px;">Continue to preview</button>
+              <button type="submit" form="serviceForm" formaction="@(Blade.Route("listings.create.draft"))" formnovalidate class="btn-ghost btn-block" style="margin-top:10px;">Save as draft</button>
+}
+
+    <div class="page-body">
+      <div class="page-head"><div>
+        <div class="sec-index"><span class="sec-num">09</span><span class="sec-rule"></span></div>
+        <h1>@((!Php.Truthy(d["edit_id"]) ? "Offer a service" : "Edit your service"))</h1>
+        <p class="muted" style="margin-top:6px;">Services stay available for many bookings, so set the days and hours
+           you can actually deliver.</p></div></div>
+@await Html.IncludeAsync("student.partials.wizard", new Dictionary<string, object?> { ["step"] = 3, ["service"] = true })
+      @if (Php.Truthy(n)) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">This listing could not be saved.</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected before you can continue.</div></div>
+      </div>
+      </text>}
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <form id="serviceForm" method="POST" action="@(Blade.Route("listings.create.service.store"))" enctype="multipart/form-data" data-sw-summary="service">
+        @Html.AntiForgeryToken()
+      <div class="panel">
+        <div class="panel-head"><h4>Service details</h4><span class="small-txt muted">Step 2 of 4</span></div>
+        <div class="panel-body">
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Title", ["label"] = "Service title", ["value"] = v("Title") }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "10", ["maxlength"] = "100", ["placeholder"] = "For example: AutoCAD Drawing Help - Assignments and Projects" })
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "CategoryID", ["label"] = "Category" }, new Dictionary<string, object?> {  }, @<text>
+              <select id="CategoryID" name="CategoryID" required class="input-jic @if (Blade.HasError("CategoryID")) {<text> input-error </text>}">
+                <option value="">Choose a category</option>
+                @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(categories))) { c = __it1.Value; loop = __it1;<text><option value="@(c.CategoryID)" @(((Php.ToStr(v("CategoryID")) == Php.ToStr(c.CategoryID))) ? "selected" : "")>@(c.CategoryName)</option></text>}
+              </select>
+            </text>)
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Price", ["label"] = "Price (SAR)", ["type"] = "number", ["value"] = v("Price"), ["help"] = ((("Charged per " + Php.Config(("swap.price_units." + unit), "hour")) + ((((unit == "Hour")) ? " of work" : ""))) + ".") }, new Dictionary<string, object?> { ["required"] = true, ["min"] = "1", ["max"] = "20000", ["step"] = "0.01", ["inputmode"] = "decimal", ["placeholder"] = "0.00" })
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "PriceUnit", ["label"] = "Charged per" }, new Dictionary<string, object?> {  }, @<text>
+              <select id="PriceUnit" name="PriceUnit" required class="input-jic @if (Blade.HasError("PriceUnit")) {<text> input-error </text>}">
+                @foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(Php.Config("swap.price_units")))) { k = __it1.Key; lbl = __it1.Value; loop = __it1;<text><option value="@(k)" @(((unit == k)) ? "selected" : "")>@(k)</option></text>}
+              </select>
+            </text>)
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "DeliveredAt", ["label"] = "Delivered at", ["value"] = v("DeliveredAt") }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "100", ["placeholder"] = "For example: Library group study rooms" })
+          </div>
+          <div class="field">
+            <label class="form-label-jic">Availability</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(Php.Config("swap.days")))) { day = __it1.Value; loop = __it1;<text>
+              <label class="sw-day"><input class="sw-input" type="checkbox" name="days[]" value="@(day)" @(Php.InArray(day, days, true) ? "checked" : "")><span class="chip sw-on">@(day) <i class="bi bi-x"></i></span><span class="btn-ghost btn-sm-jic sw-off"><i class="bi bi-plus-lg"></i> @(day)</span></label>
+              </text>}
+            </div>
+            @if (Blade.HasError("days")) {<text><div class="err-txt" style="margin:-4px 0 12px;"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("days"))</div></text>}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+              <div><label class="form-label-jic" for="time_from">From</label><select id="time_from" name="time_from" required class="input-jic @if (Blade.HasError("time_from")) {<text> input-error </text>}"><option value="">Select a time</option>@foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(times))) { k = __it1.Key; t = __it1.Value; loop = __it1;<text><option value="@(k)" @(((v("time_from") == k)) ? "selected" : "")>@(t)</option></text>}</select>
+                @if (Blade.HasError("time_from")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("time_from"))</div></text>}</div>
+              <div><label class="form-label-jic" for="time_to">To</label><select id="time_to" name="time_to" required class="input-jic @if (Blade.HasError("time_to")) {<text> input-error </text>}"><option value="">Select a time</option>@foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(times))) { k = __it1.Key; t = __it1.Value; loop = __it1;<text><option value="@(k)" @(((v("time_to") == k)) ? "selected" : "")>@(t)</option></text>}</select>
+                @if (Blade.HasError("time_to")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("time_to"))</div></text>}</div>
+            </div>
+          </div>
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Description", ["label"] = "What the service covers", ["fieldStyle"] = "margin-bottom:0;" }, new Dictionary<string, object?> {  }, @<text>
+            <textarea id="Description" name="Description" required minlength="20" maxlength="1500" class="input-jic @if (Blade.HasError("Description")) {<text> input-error </text>}" rows="4">@(v("Description"))</textarea>
+          </text>)
+        </div>
+      </div>
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-head">
+          <h4><i class="bi bi-patch-check-fill" style="color:var(--purple);"></i> Proof of experience</h4>
+          @if (Php.Truthy(Php.Count(proofs))) {<text><span class="pill pill-completed">Provided</span></text>} else {<text><span class="pill pill-failed">Required</span></text>}</div>
+        <div class="panel-body">
+          <p class="small-txt muted" style="margin-bottom:16px;">Before a service is published, you must prove you can
+             deliver it: the grade you earned in the course for tutoring, or samples of your previous work for any
+             other service. The admin checks this proof and buyers can see it on your listing.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "proof_type", ["value"] = "grade", ["title"] = "Course grade", ["sub"] = "For tutoring services", ["cardStyle"] = "padding:13px 15px;", ["titleSize"] = "14px", ["checked"] = (v("proof_type") == "grade") }, new Dictionary<string, object?> {  })
+            @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "proof_type", ["value"] = "samples", ["title"] = "Work samples", ["sub"] = "For design and technical work", ["cardStyle"] = "padding:13px 15px;", ["titleSize"] = "14px", ["checked"] = (v("proof_type") == "samples") }, new Dictionary<string, object?> {  })
+          </div>
+          @if (Blade.HasError("proof_type")) {<text><div class="err-txt" style="margin:-8px 0 12px;"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("proof_type"))</div></text>}
+          @if (Php.Truthy(images)) {<text>
+          <div class="photo-grid" style="grid-template-columns:repeat(3,1fr);">
+            @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(images))) { f = __it1.Value; loop = __it1;<text>
+            <div class="photo-tile"><img src="@(ListingWizard.Url(f))" alt="Work sample @(loop.Iteration)">
+              <span class="tile-badge">Sample @(loop.Iteration)</span><button type="submit" class="tile-x" formaction="@(Blade.Route("listings.create.proof.remove"))" formnovalidate data-sw-confirm="The file is removed from your proof of experience." data-sw-confirm-title="Remove this file?" data-sw-confirm-ok="Remove" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-trash" name="id" value="@(f["id"])" aria-label="Remove sample @(loop.Iteration)"><i class="bi bi-x"></i></button></div>
+            </text>}
+          </div>
+          </text>}
+          @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(docs))) { f = __it1.Value; loop = __it1;<text>
+          <div class="upload-row">
+            <i class="bi bi-file-earmark-pdf" style="color:var(--navy);font-size:19px;"></i>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;">
+                <span style="font-size:13.5px;font-weight:500;">@(f["name"])</span>
+                <span class="small-txt mono muted">@(kb(f["size"]))</span></div>
+              <div class="small-txt muted" style="margin-top:3px;">Uploaded @(Php.Format(Php.CarbonParse(f["at"]), "d M Y"))</div>
+            </div>
+            <span class="pill pill-completed">Uploaded</span>
+            <button type="submit" class="btn-ghost btn-sm-jic" formaction="@(Blade.Route("listings.create.proof.remove"))" formnovalidate data-sw-confirm="The file is removed from your proof of experience." data-sw-confirm-title="Remove this file?" data-sw-confirm-ok="Remove" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-trash" name="id" value="@(f["id"])">Remove</button>
+          </div>
+          </text>}
+          <label class="upload-zone @((Php.Truthy(proofErr) ? "err" : ""))" style="margin-top:@((Php.Truthy(Php.Count(proofs)) ? "12px" : "0"));padding:@((Php.Truthy(Php.Count(proofs)) ? "18px" : "34px"));">
+            <h4>@((Php.Truthy(Php.Count(proofs)) ? "Add more proof files" : "Upload your proof of experience"))</h4>
+            <p class="small-txt muted" style="margin:6px auto 12px;max-width:460px;">A transcript extract, a certificate or photos of your previous work. PDF, JPG or PNG up to 5 MB, at most 6 files, at least one image.</p>
+            <span class="btn-ghost btn-sm-jic"><i class="bi bi-upload"></i> Choose files</span>
+            <input class="sw-file" type="file" name="proof_files[]" multiple accept="application/pdf,image/jpeg,image/png" data-sw-maxkb="5120" data-sw-error="proofTooBig" aria-label="Proof files">
+            <div class="small-txt" data-sw-chosen style="margin-top:10px;"></div>
+          </label>
+          @if (Blade.HasError("proof_files")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("proof_files"))</div></text>}
+          @if (Blade.HasError("proof_files.*")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("proof_files.*"))</div></text>}
+          <div class="err-txt" id="proofTooBig" hidden><i class="bi bi-exclamation-circle-fill"></i> <span><span data-sw-files></span>: this file is larger than the 5 MB limit.</span></div>
+        </div>
+      </div></form>
+        <div>
+@await Html.IncludeAsync("student.partials.service-summary", new Dictionary<string, object?> { ["d"] = d })
+        </div>
+      </div>
+    </div>
+

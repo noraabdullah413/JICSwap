@@ -1,0 +1,29 @@
+ 
+@{
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+}
+ 
+          @if (Php.Count(orders) > 0) { foreach (dynamic __it1 in Php.Iter(orders)) { o = __it1;<text>
+          @{
+l = o.Listing;
+}
+          <tr>
+            <td class="mono">@(o.Reference)</td>
+            <td>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;">@(l.Title)</div>
+                  <div class="small-txt muted">Buyer @(("@" + o.Buyer.Username)) · Seller @(("@" + l.Seller.Username)) · @(Php.Format(o.OrderDate, "d M, g:i A"))</div></div>
+              </div>
+            </td>
+            <td class="small-txt">@(Helpers.PointByName(o.MeetingPoint)["short"])<br><span class="mono">@(Php.Format(o.MeetingTime, "d M · g:i A"))</span></td>
+            <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+            <td class="small-txt">@(o.Payment?.Summary)</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = o.Status }, new Dictionary<string, object?> {  })</td>
+            <td style="white-space:nowrap;"><a href="@(Blade.Route("admin.purchases.show", o))" style="color:var(--navy);font-weight:600;font-size:13.5px;">View</a> <a href="@(Blade.Route("admin.purchases.invoice", o))" target="_blank" rel="noopener" title="Print invoice" aria-label="Print invoice" style="color:var(--navy);margin-left:8px;"><i class="bi bi-printer"></i></a></td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="7" class="muted">No orders.</td></tr>
+          </text>}

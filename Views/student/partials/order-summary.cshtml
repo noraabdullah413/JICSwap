@@ -1,0 +1,24 @@
+ 
+@{
+    dynamic l = ViewData["l"];
+    dynamic mt = ViewData["mt"];
+    dynamic order = ViewData["order"];
+}
+ 
+@{
+l = order.Listing;
+}
+            <div class="panel" style="margin-top:@((mt ?? "20px"));">
+              <div class="panel-head"><h4>Summary</h4>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = order.Status }, new Dictionary<string, object?> {  })</div>
+              <div class="panel-body">
+                <div style="display:flex;gap:14px;margin-bottom:16px;">
+                  <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:104px;height:70px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                  <div><div style="font-weight:600;">@(l.Title)</div>
+                    <div class="small-txt muted">@(l.SubLine) · @(l.Reference)</div></div>
+                </div>
+                <div class="panel-row"><span class="muted">Seller</span><span>@(l.Seller.ShortName) · @(("@" + l.Seller.Username))</span></div>
+                <div class="panel-row"><span class="muted">Amount paid</span><span class="mono">@(Helpers.Sar(order.Amount, 2))</span></div>
+                <div class="panel-row"><span class="muted">Payment method</span><span><i class="bi @(Helpers.PayIcon(order.Payment.PaymentMethod))"></i> @(order.Payment.PaymentMethod) · @(order.Payment.Status)</span></div>
+                <div class="panel-row"><span class="muted">Completed on</span><span>@(Php.Coalesce((Func<object?>)(() => order.CompletedDate?.Format("l d M Y, g:i A")), "-"))</span></div>
+              </div>
+            </div>

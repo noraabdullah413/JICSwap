@@ -1,0 +1,46 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic student = ViewData["student"];
+    dynamic valid = ViewData["valid"];
+}
+ 
+
+@{ ViewData["title"] = "Choose a new password"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Reset password" })}
+
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "members" })
+      <form class="auth-main" method="POST" action="@(Blade.RequestFullUrl())">
+        @Html.AntiForgeryToken()
+        <div class="auth-head">
+          <div>
+            <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+            <h2>Choose a new password</h2>
+          </div>
+        </div>
+        @if (!Php.Truthy(valid)) {<text>
+        <div class="alert-err">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div><strong style="color:var(--error);">This reset link cannot be used.</strong>
+            <div class="small-txt" style="color:#7A2018;">The link has expired or was already used. Ask for a new link.</div></div>
+        </div>
+        <a href="@(Blade.Route("password.request"))" class="btn-jic btn-block btn-lg-jic">Ask for a new link</a>
+        </text>} else {<text>
+        @if (Blade.AnyError()) {<text>
+        <div class="alert-err">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div><strong style="color:var(--error);">Your password could not be changed.</strong>
+            <div class="small-txt" style="color:#7A2018;">Correct the field marked below.</div></div>
+        </div>
+        </text>}
+        <div class="field">
+          <label class="form-label-jic">College email</label>
+          <input class="input-jic" type="text" value="@(student.Email)" disabled>
+        </div>
+        @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Password", ["label"] = "New password", ["type"] = "password", ["help"] = "At least 8 characters." }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "8", ["maxlength"] = "64", ["autocomplete"] = "new-password", ["pattern"] = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,64}$" })
+        @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Password_confirmation", ["label"] = "Confirm password", ["type"] = "password" }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "8", ["maxlength"] = "64", ["autocomplete"] = "new-password" })
+        <button type="submit" class="btn-jic btn-block btn-lg-jic" style="margin-top:6px;">Save the new password</button>
+        </text>}
+      </form></div>
+

@@ -1,0 +1,166 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic complaints = ViewData["complaints"];
+    dynamic doc = ViewData["doc"];
+    dynamic img = ViewData["img"];
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic loop = ViewData["loop"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+    dynamic proofDocs = ViewData["proofDocs"];
+    dynamic s = ViewData["s"];
+    dynamic sellerStats = ViewData["sellerStats"];
+}
+ 
+
+@{ ViewData["title"] = listing.Reference; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Admin", Blade.Route("admin.dashboard")), ("Listings", Blade.Route("admin.listings.index")), (listing.Reference, null)) })}
+
+@{
+l = listing;
+s = l.Seller;
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      @if (Php.Truthy(l.WaitingProof)) {<text>
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-hourglass-split"></i>
+        <div><strong style="color:var(--amber);">This service is waiting for the proof check.</strong>
+          <div class="small-txt" style="color:var(--amber);">Open the proof files, check that they match the service, then verify the proof or remove the listing.</div></div>
+      </div>
+      </text>}
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          @if (l.IsService()) {<text>
+          <div class="panel">
+            <div class="panel-head"><h4><i class="bi bi-patch-check-fill" style="color:var(--purple);"></i> Proof of experience</h4>
+              @if (Php.Truthy(l.ProofVerifiedAt)) {<text><span class="pill" style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;">Verified by the admin</span></text>} else {<text><span class="pill pill-pending">Waiting for proof check</span></text>}</div>
+            <div class="panel-body">
+              <div class="photo-grid">
+                @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(l.Images))) { img = __it1.Value; loop = __it1;<text>
+                <a class="photo-tile" href="@(img.Url)" target="_blank" rel="noopener"><img src="@(img.Url)" alt="Proof image @(loop.Iteration)"><span class="tile-badge">Sample @(loop.Iteration)</span></a>
+                </text>}
+              </div>
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(proofDocs))) { doc = __it1.Value; loop = __it1;<text>
+              <div class="upload-row"><i class="bi bi-file-earmark-pdf" style="color:var(--navy);font-size:19px;"></i>
+                <div style="flex:1;"><a href="@(Helpers.MediaUrl(doc))" target="_blank" style="font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;">@(Php.Basename(doc))</a></div>
+                <a href="@(Helpers.MediaUrl(doc))" target="_blank" class="btn-ghost btn-sm-jic">Open</a></div>
+              </text>}
+              <p class="small-txt muted" style="margin-top:14px;">Uploaded on @(Php.Format(l.PostedDate, "d M Y"))@if (Php.Truthy(l.ProofVerifiedAt)) {<text> · Reviewed by the platform admin on @(Php.Format(l.ProofVerifiedAt, "d M Y"))</text>}</p>
+            </div>
+          </div>
+          </text>} else {<text>
+          <div data-sw-gallery>
+            <img src="@(l.CoverUrl)" alt="@(l.Title)" class="gallery-main" data-sw-main>
+            <div class="thumb-row">
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(l.Images))) { img = __it1.Value; loop = __it1;<text><img src="@(img.Url)" class="thumb @((Php.Truthy(loop.First) ? "sel" : ""))" alt="Photo @(loop.Iteration)"></text>}
+            </div>
+          </div>
+          </text>}
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Description</h4></div>
+            <div class="panel-body"><p style="font-size:14.5px;">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(l.Description))))</p></div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>@((l.IsService() ? "Service details" : "Item details"))</h4></div>
+            <div class="panel-body"><table class="spec-table">
+              <tr><td>Category</td><td style='font-weight:500;'>@(l.Category.CategoryName)</td></tr>
+              <tr><td>Listing type</td><td style='font-weight:500;'>@(l.ListingType)</td></tr>
+              @if (l.IsService()) {<text>
+              <tr><td>Availability</td><td style='font-weight:500;'>@(l.Availability)</td></tr>
+              <tr><td>Delivered at</td><td style='font-weight:500;'>@(l.DeliveredAt)</td></tr>
+              </text>} else {<text>
+              <tr><td>Condition</td><td style='font-weight:500;'>@(l.ConditionLabel)</td></tr>
+              <tr><td>Meeting points</td><td style='font-weight:500;'>@(Php.Implode(" · ", l.PointNames))</td></tr>
+              </text>}
+              <tr><td>Posted on</td><td style='font-weight:500;'>@(Php.Format(l.PostedDate, "d F Y, g:i A"))</td></tr>
+              <tr><td>Listing reference</td><td style='font-weight:500;'>@(l.Reference)</td></tr>
+            </table></div>
+          </div>
+          <h3 style="font-size:17px;margin:28px 0 14px;">Orders (@(Php.Count(orders)))</h3>
+          <div class="md-table-scroll">
+          <table class="data-table">
+            <thead><tr><th style="width:140px;">Reference</th><th>Buyer</th><th style="width:110px;">Date</th><th style="width:110px;">Amount</th><th style="width:130px;">Payment</th><th style="width:120px;">Status</th></tr></thead>
+            <tbody>
+              @if (Php.Count(orders) > 0) { foreach (dynamic __it1 in Php.WithLoop(Php.Iter(orders))) { o = __it1.Value; loop = __it1;<text>
+              <tr><td class="mono"><a href="@(Blade.Route("admin.purchases.show", o))" style="color:var(--navy);">@(o.Reference)</a></td><td>@(("@" + o.Buyer.Username))</td>
+                <td class="mono small-txt">@(Php.Format(o.OrderDate, "d M Y"))</td><td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+                <td class="small-txt">@(o.Payment.Summary)</td><td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = o.Status }, new Dictionary<string, object?> {  })</td></tr>
+              </text>} } else {<text>
+              <tr><td colspan="6" class="muted">No orders for this listing.</td></tr>
+              </text>}
+            </tbody>
+          </table>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-body">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+                <span class="pill @(l.StatusPill)">@(l.StatusLabel)</span>
+                @if (l.IsService()) {<text><span class="pill" style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;">Service</span></text>} else {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "condition", ["value"] = l.ItemCondition }, new Dictionary<string, object?> {  })</text>}
+                @if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat" style="position:static;">Featured</span></text>}
+              </div>
+              <h2 style="font-size:23px;line-height:1.3;">@(l.Title)</h2>
+              <div class="small-txt muted" style="margin-top:8px;">@(l.Category.CategoryName) · @(Helpers.NumberFormat(l.ViewsCount)) views</div>
+              <div class="price-big" style="margin-top:18px;">@(Helpers.Sar(l.Price))@if (l.IsService()) {<text> <span class="muted" style="font-size:16px;font-family:'IBM Plex Sans';">/ @(l.UnitLabel)</span></text>}</div>
+              @if (((((l.IsService() && !Php.Truthy(l.ProofVerifiedAt))) && ((l.Status == "Available"))))) {<text>
+              <form method="POST" action="@(Blade.Route("admin.listings.verify", l))" data-sw-confirm="The service becomes visible in the marketplace and buyers can book it." data-sw-confirm-title="Verify the proof of experience?" data-sw-confirm-ok="Verify proof" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-patch-check">@Html.AntiForgeryToken()
+              <button type="submit" class="btn-green btn-block btn-lg-jic" style="margin-top:20px;"><i class="bi bi-patch-check"></i> Verify proof</button>
+              </form>
+              </text>}
+              @if (((l.Status != "Inactive"))) {<text>
+              <button type="button" class="btn-danger-jic btn-block" style="margin-top:12px;" data-sw-open="removeDlg"><i class="bi bi-trash"></i> Remove listing</button>
+              </text>}
+              <a href="@(Blade.Route("admin.complaints.index"))" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi bi-flag"></i> Complaints (@(Php.Count(complaints)))</a>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>@((l.IsService() ? "Service provider" : "Seller"))</h4>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "student", ["value"] = s.AccountStatus }, new Dictionary<string, object?> {  })</div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;align-items:center;">
+                <span class="avatar" style="width:46px;height:46px;font-size:16px;">@(s.Initials)</span>
+                <div><div style="font-weight:600;"><a href="@(Blade.Route("admin.students.show", s))" style="color:inherit;text-decoration:none;">@(s.FullName)</a> <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + s.Username))</span></div>
+                  <div class="small-txt muted">@(s.Major)</div></div>
+              </div>
+              <div class="panel-row" style="margin-top:14px;"><span class="muted">Rating</span>
+                <span class="rating"><i class="bi bi-star-fill"></i>@((((sellerStats["rating"] != null)) ? Helpers.NumberFormat(sellerStats["rating"], 1) : "-")) <span class="muted">(@(sellerStats["reviews"]) reviews)</span></span></div>
+              <div class="panel-row"><span class="muted">Completed sales</span><span class="mono">@(sellerStats["sales"])</span></div>
+            </div>
+          </div>
+          @if (Php.Truthy(Php.Count(complaints))) {<text>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Complaints about this listing</h4></div>
+            <div class="panel-body">
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(complaints))) { c = __it1.Value; loop = __it1;<text>
+              <div class="panel-row"><span><a href="@(Blade.Route("admin.complaints.show", c))" class="mono small-txt" style="color:var(--navy);">@(c.Reference)</a> <span class="small-txt">@(c.Reason)</span></span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "complaint", ["value"] = c.Status }, new Dictionary<string, object?> {  })</div>
+              </text>}
+            </div>
+          </div>
+          </text>}
+        </div>
+      </div>
+    </div>
+    <div class="modal-veil sw-dialog" id="removeDlg" hidden>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-trash" style="color:var(--error);"></i> Remove this listing</h4>
+          <span class="ref">@(l.Reference)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("admin.listings.remove", l))">
+          @Html.AntiForgeryToken()
+          <div class="alert-jic alert-warn"><i class="bi bi-exclamation-triangle"></i>
+            <div class="small-txt">The listing becomes <strong>Inactive</strong> and is hidden from students. Its open orders are cancelled
+              (online payments refunded) and its open complaints are resolved with “Listing removed”.</div></div>
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn-danger-jic btn-block btn-lg-jic"><i class="bi bi-trash"></i> Remove the listing</button>
+            <button type="button" class="btn-ghost btn-block btn-lg-jic" data-sw-close>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+

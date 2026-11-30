@@ -1,0 +1,32 @@
+ 
+@{
+    dynamic a = ViewData["a"];
+    dynamic new_ = ViewData["new"];
+    dynamic q = ViewData["q"];
+    dynamic rows = ViewData["rows"];
+}
+ 
+@if (Php.Truthy(Php.Count(rows))) {<text>
+      <div class="ann-grid">
+        @foreach (dynamic __it1 in Php.Iter(rows)) { a = __it1;<text>
+        @{
+new_ = (((a.Status == "Active")) && Php.Gte(a.PostedDate, Php.SubDays(Php.Now(), 14)));
+}
+        <article class="ann-card sw-reveal @((((a.Status == "Archived")) ? "archived" : ""))" id="@(a.Reference)">
+          <div class="ann-card-top">
+            <span class="ann-icon"><i class="bi @((((a.Status == "Archived")) ? "bi-archive" : "bi-megaphone"))"></i></span>
+            @if (Php.Truthy(new_)) {<text><span class="ann-new"><i></i> New</span></text>} else {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "announcement", ["value"] = a.Status }, new Dictionary<string, object?> {  })</text>}
+          </div>
+          <h3>@(a.Title)</h3>
+          <p>@(a.Message)</p>
+          <div class="ann-meta"><span class="mono">@(a.Reference)</span><span><i class="bi bi-calendar3"></i> @(Php.Format(a.PostedDate, "d M Y"))</span></div>
+        </article>
+        </text>}
+      </div>
+</text>} else {<text>
+      <div style="border:1px dashed var(--line-strong);border-radius:var(--r-lg);background:var(--sand);padding:46px 30px;text-align:center;">
+        <div style="font-size:30px;color:var(--navy);margin-bottom:10px;"><i class="bi bi-megaphone"></i></div>
+        <h3>@((((((q ?? "")) != "")) ? "No announcement matches your search" : "No announcements right now"))</h3>
+        <p class="muted" style="margin:10px auto 0;max-width:460px;">Policy updates from the platform admin will appear here.</p>
+      </div>
+</text>}

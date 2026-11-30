@@ -1,0 +1,58 @@
+ 
+@{ Layout = "~/Views/Shared/_Print.cshtml"; }
+@{
+    dynamic featured = ViewData["featured"];
+    dynamic from = ViewData["from"];
+    dynamic i = ViewData["i"];
+    dynamic key = ViewData["key"];
+    dynamic keys = ViewData["keys"];
+    dynamic no = ViewData["no"];
+    dynamic only = ViewData["only"];
+    dynamic reports = ViewData["reports"];
+    dynamic sales = ViewData["sales"];
+    dynamic title = ViewData["title"];
+    dynamic to = ViewData["to"];
+}
+ 
+
+@{
+keys = (Php.Truthy(only) ? new object?[] { only } : Php.ArrayKeys(reports));
+title = (Php.Truthy(only) ? (reports[only][0] + " report") : "JIC Swap activity report");
+no = (((("RPT-" + Php.Format(from, "Ymd")) + "-") + Php.Format(to, "Ymd")) + ((Php.Truthy(only) ? ("-" + Php.ToUpper(Php.Substr(only, 0, 3))) : "")));
+}
+@{ ViewData["title"] = title; }
+@{ ViewData["toolbar-sub"] = ((Php.Format(from, "d M Y") + " - ") + Php.Format(to, "d M Y")); }
+@section doc_title {
+        <h1 style="font-size:20px;">@((Php.Truthy(only) ? "Report" : "Activity report"))</h1>
+        <div class="ref">@(no)</div>
+}
+
+    <div class="grid2">
+      <div class="box">
+        <div class="lbl">Report</div>
+        <strong style="font-size:16px;">@(title)</strong><br>
+        <span class="muted">@((Php.Truthy(only) ? reports[only][1] : "Sales, featured revenue, sellers, categories, complaints and returns."))</span>
+      </div>
+      <div class="box">
+        <div class="lbl">Period</div>
+        <strong style="font-size:16px;">@(Php.Format(from, "d F Y")) - @(Php.Format(to, "d F Y"))</strong><br>
+        <span class="muted">@((Php.DiffInDays(from, to) + 1)) days · all times Saudi Arabia (AST)</span>
+      </div>
+    </div>
+
+    @if (((!Php.Truthy(only) || Php.InArray(only, new object?[] { "sales", "featured" }, true)))) {<text>
+    <h2>Summary</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="v">@(sales["n"])</div><div class="l">Completed sales</div></div>
+      <div class="kpi"><div class="v">@(Helpers.Sar(sales["gross"], 2))</div><div class="l">Sales amount</div></div>
+      <div class="kpi"><div class="v">@(Helpers.Sar(sales["commission"], 2))</div><div class="l">Commission revenue (5%)</div></div>
+      <div class="kpi"><div class="v">@(Helpers.Sar(featured["sum"], 2))</div><div class="l">Featured revenue (@(featured["n"]) fees)</div></div>
+    </div>
+    </text>}
+
+    @foreach (dynamic __it1 in Php.AsKeyed(keys)) { i = __it1.Key; key = __it1.Value;<text>
+    <h2>@((Php.Truthy(only) ? "" : (((i + 1)) + ". ")))@(reports[key][0])</h2>
+@await Html.IncludeAsync("admin.partials.report-table", new Dictionary<string, object?> { ["key"] = key, ["cls"] = "" })
+    </text>}
+    <div class="sign"><div>Prepared by: @(Blade.AuthUser()?.FullName)</div><div>Approved by / signature</div></div>
+

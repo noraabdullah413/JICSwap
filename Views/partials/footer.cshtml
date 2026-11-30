@@ -1,0 +1,33 @@
+ 
+     
+    <div class="site-footer">
+      <div class="footer-grid">
+        <div>
+          <img src="@(Helpers.Asset("img/jicswap-logo.png"))" class="footer-logo" alt="JIC Swap">
+          <p style="font-size:14px;line-height:1.7;">The official second hand items and student services marketplace of
+             Jubail Industrial College, Royal Commission for Jubail and Yanbu, Kingdom of Saudi Arabia.</p>
+        </div>
+        <div>
+          <h5>Marketplace</h5>
+          <ul><li><a href="@(Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "item" }))">Browse items</a></li><li><a href="@(Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service" }))">Student services</a></li><li><a href="@(Blade.Route("browse"))">Featured listings</a></li><li><a href="@(Blade.Route("listings.create"))">Post a listing</a></li></ul>
+        </div>
+        <div>
+          <h5>Support</h5>
+          <ul><li><a href="@(Blade.Route("pages.how"))">How it works</a></li><li><a href="@(Blade.Route("pages.how"))#payment">Payment methods</a></li><li><a href="@(Blade.Route("pages.policies"))#returns">Returns and refunds</a></li><li><a href="@(Blade.Route("complaints.create"))">Submit a complaint</a></li></ul>
+        </div>
+        <div>
+          <h5>Policies</h5>
+          <ul><li><a href="@(Blade.Route("pages.policies"))#rules">Platform rules</a></li><li><a href="@(Blade.Route("pages.policies"))#privacy">Privacy policy</a></li><li><a href="@(Blade.Route("pages.policies"))#terms">Terms of use</a></li><li><a href="mailto:support@@jicswap.jic.edu.sa">Contact the admin</a></li></ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Jubail Industrial College - Royal Commission for Jubail and Yanbu. All rights reserved.</span>
+        <span class="mono">MIS 451 - Capstone Project - Semester 481</span>
+      </div>
+      <div class="credit" style="padding-bottom:26px;">
+        Photographs - campus: “JIC 1500x500” (CC BY-SA 4.0) and “Jic ELC-students” (CC BY-SA 3.0), Jubail Industrial College,
+        via Wikimedia Commons. Listings: “Casio fx-991EX Scientific Calculator” (CC0) and “Laboratory Coat” by Ronggy
+        (CC BY-SA 4.0), via Wikimedia Commons; “George Nelson steel frame desk” by Paris on Ponce &amp; Le Maison Rouge
+        (CC BY 2.0), via Flickr. Textbook cover artwork is an original illustration.
+      </div>
+    </div>

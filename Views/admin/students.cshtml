@@ -1,0 +1,69 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic counts = ViewData["counts"];
+    dynamic q = ViewData["q"];
+    dynamic s = ViewData["s"];
+    dynamic status = ViewData["status"];
+    dynamic students = ViewData["students"];
+    dynamic t = ViewData["t"];
+}
+ 
+
+@{ ViewData["title"] = "Students"; }
+@{ ViewData["nav"] = "students"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Students"] = null } })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">02</span><span class="sec-rule"></span></div>
+          <h1>Students</h1>
+          <p class="muted" style="margin-top:6px;">Verified JIC students. Blocking a student hides their listings and cancels their open orders.</p>
+        </div>
+        <form method="get" action="@(Blade.Route("admin.students.index"))" style="display:flex;gap:10px;flex-wrap:wrap;">
+          @if (((status != "All"))) {<text><input type="hidden" name="status" value="@(status)"></text>}
+          <input class="input-jic" type="search" name="q" value="@(q)" placeholder="Search name, username or email" aria-label="Search students" style="width:280px;max-width:100%;">
+          <button type="submit" class="btn-ghost"><i class="bi bi-search"></i> Search</button>
+        </form>
+      </div>
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.Iter(new object?[] { "All", "Active", "Blocked" })) { t = __it1;<text>
+        <a href="@(Blade.Route("admin.students.index", Php.ArrayFilter(new Dictionary<string, object?> { ["status"] = (((t == "All")) ? null : t), ["q"] = q })))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(counts[t])</span></a>
+        </text>}
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:150px;">Username</th><th>Name</th><th style="width:230px;">Major</th><th style="width:110px;">Joined</th>
+          <th style="width:90px;">Listings</th><th style="width:110px;">Complaints</th><th style="width:110px;">Status</th><th style="width:110px;">Action</th></tr></thead>
+        <tbody>
+          @if (Php.Count(students) > 0) { foreach (dynamic __it1 in Php.Iter(students)) { s = __it1;<text>
+          <tr>
+            <td class="mono"><a href="@(Blade.Route("admin.students.show", s))" style="color:var(--navy);">@(("@" + s.Username))</a></td>
+            <td><div style="display:flex;gap:10px;align-items:center;"><span class="avatar-sm">@(s.Initials)</span><div><div style="font-weight:600;font-size:14px;">@(s.FullName)</div><div class="small-txt muted">@(s.Email)</div></div></div></td>
+            <td class="small-txt">@(s.Major)</td>
+            <td class="mono small-txt">@(Php.Format(s.JoinDate, "d M Y"))</td>
+            <td class="mono">@(s.ListingsCount)</td>
+            <td class="mono">@(s.ComplaintsCount)</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "student", ["value"] = s.AccountStatus }, new Dictionary<string, object?> {  })</td>
+            <td>
+              @if (((s.AccountStatus == "Active"))) {<text>
+              <button type="button" class="sw-link" data-sw-open="block@(s.StudentID)" style="color:var(--error);font-weight:600;font-size:13.5px;">Block</button>
+              </text>} else {<text>
+              <form method="POST" action="@(Blade.Route("admin.students.unblock", s))" class="sw-inline" data-sw-confirm="@(("@" + s.Username)) can sign in again. Their listings stay inactive until they activate them." data-sw-confirm-title="Unblock this student?" data-sw-confirm-ok="Unblock" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-unlock">@Html.AntiForgeryToken()<button type="submit" class="sw-link" style="color:var(--navy);font-weight:600;font-size:13.5px;">Unblock</button></form>
+              </text>}
+            </td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="8" class="muted">No student matches this search.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (students.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = students, ["noun"] = "students", ["top"] = "22px" })</text>}
+    </div>
+    @foreach (dynamic __it1 in Php.Iter(Php.Where(students, "AccountStatus", "Active"))) { s = __it1;<text>
+@await Html.IncludeAsync("admin.partials.block-dialog", new Dictionary<string, object?> { ["s"] = s })
+    </text>}
+

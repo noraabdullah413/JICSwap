@@ -1,0 +1,117 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic counts = ViewData["counts"];
+    dynamic empty = ViewData["empty"];
+    dynamic l = ViewData["l"];
+    dynamic listings = ViewData["listings"];
+    dynamic stats = ViewData["stats"];
+    dynamic status = ViewData["status"];
+    dynamic t = ViewData["t"];
+}
+ 
+
+@{ ViewData["title"] = "My listings"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My listings"] = null } })}
+
+@{
+empty = (counts["All"] == 0);
+c = ((Php.PhpFn)(__a => { dynamic _k = Php.Arg(__a, 0); return Php.Coalesce((Func<object?>)(() => counts[_k]), 0); }));
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">@((Php.Truthy(empty) ? "01" : "02"))</span><span class="sec-rule"></span></div>
+          <h1>My listings</h1>
+          @if (Php.Truthy(empty)) {<text>
+          <p class="muted" style="margin-top:6px;">Everything you are selling or offering on JIC Swap.</p>
+          </text>} else {<text>
+          <p class="muted" style="margin-top:6px;">@(c("All")) @((((c("All") == 1)) ? "listing" : "listings")) · @(c("Available")) available · @(c("Reserved")) reserved · @(c("Sold")) sold · @(c("Inactive")) inactive</p>
+          </text>}
+        </div>
+        <a href="@(Blade.Route("listings.create"))" class="btn-jic btn-lg-jic"><i class="bi bi-plus-lg"></i> Post a listing</a>
+      </div>
+      @if (Php.Truthy(empty)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-shop"></i></div>
+        <h3>You have no listings yet</h3>
+        <p class="muted" style="margin:10px auto 24px;max-width:560px;">Sell the books, electronics and furniture you no
+           longer need, or offer a service such as tutoring or design work to other JIC students. Posting is free and
+           takes about two minutes.</p>
+        <div style="display:flex;gap:12px;justify-content:center;">
+          <a href="@(Blade.Route("listings.create.item"))" class="btn-jic btn-lg-jic"><i class="bi bi-box-seam"></i> Sell an item</a>
+          <a href="@(Blade.Route("listings.create.service"))" class="btn-ghost btn-lg-jic"><i class="bi bi-easel"></i> Offer a service</a>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;">
+        <div class="panel"><div class="panel-body">
+          <span class="type-icon" style="background:var(--navy-050);color:var(--navy);width:44px;height:44px;font-size:19px;"><i class="bi bi-camera"></i></span>
+          <h4>Take clear photos</h4><p class="small-txt muted" style="margin-top:6px;">At least one photo is required.
+            Listings with three or more photos sell about twice as fast.</p></div></div>
+        <div class="panel"><div class="panel-body">
+          <span class="type-icon" style="background:var(--gold-050);color:#8A6440;width:44px;height:44px;font-size:19px;"><i class="bi bi-tag"></i></span>
+          <h4>Price it fairly</h4><p class="small-txt muted" style="margin-top:6px;">We show you what similar items sold
+            for on campus so you can set a realistic price.</p></div></div>
+        <div class="panel"><div class="panel-body">
+          <span class="type-icon" style="background:var(--green-050);color:#0A6B3D;width:44px;height:44px;font-size:19px;"><i class="bi bi-percent"></i></span>
+          <h4>Keep 95%</h4><p class="small-txt muted" style="margin-top:6px;">JIC Swap keeps a 5% service commission only
+            when a sale is completed. Posting costs nothing.</p></div></div>
+      </div>
+      </text>} else {<text>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:26px;">
+        <div class="stat-tile"><div class="stat-num">@(Helpers.NumberFormat(stats["active"]))</div><div class="small-txt muted">Active listings</div></div>
+        <div class="stat-tile"><div class="stat-num">@(Helpers.NumberFormat(stats["views"]))</div><div class="small-txt muted">Total views</div></div>
+        <a class="stat-tile" href="@(Blade.Route("requests.index"))"><div class="stat-num">@(Helpers.NumberFormat(stats["open"]))</div><div class="small-txt muted">Open requests</div></a>
+        <a class="stat-tile" href="@(Blade.Route("sales.index"))"><div class="stat-num">@(Helpers.Sar(stats["earnings"]))</div><div class="small-txt muted">Earnings after commission</div></a>
+      </div>
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.Iter(JicSwap.Controllers.MyListingController.TABS)) { t = __it1;<text>
+        <a href="@(Blade.Route("my-listings.index", (((t == "All")) ? new PhpArray() : new Dictionary<string, object?> { ["status"] = t })))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(c(t))</span></a>
+        </text>}
+      </div>
+      @if (Php.IsEmpty(listings)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-shop"></i></div>
+        <h3>No @(Php.ToLower(status)) listings</h3>
+        <p class="muted" style="margin:10px auto 0;max-width:540px;">Listings with this status appear here.</p>
+      </div>
+      </text>} else {<text>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:110px;">Price</th>
+          <th style="width:120px;">Status</th><th style="width:90px;">Views</th><th style="width:100px;">Requests</th>
+          <th style="width:110px;">Action</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(listings)) { l = __it1;<text>
+        <tr>
+          <td class="mono">@(l.Reference)</td>
+          <td>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+              <div><div style="font-weight:600;font-size:14px;">@(l.Title)@if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat" style="position:static;margin-left:8px;">Featured</span></text>}</div>
+                <div class="small-txt muted">@(l.SubLine) · Posted @(Php.Format(l.PostedDate, "d M Y"))</div></div>
+            </div>
+          </td>
+          <td class="mono">@(Helpers.Sar(l.Price))</td>
+          <td><span class="pill @(l.StatusPill)">@(l.StatusLabel)</span></td>
+          <td class="mono">@(Helpers.NumberFormat(l.ViewsCount))</td>
+          <td class="mono">@(l.OrderItemsCount)</td>
+          <td>
+            @if (((l.Status == "Inactive"))) {<text>
+            <form method="POST" action="@(Blade.Route("my-listings.status", l))" class="sw-inline" data-sw-confirm="“@(l.Title)” becomes visible to other students again." data-sw-confirm-title="Activate this listing?" data-sw-confirm-ok="Activate" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-eye">@Html.AntiForgeryToken()<input type="hidden" name="Status" value="Available"><button type="submit" class="sw-link" style="color:var(--navy);font-weight:600;font-size:13.5px;">Activate</button></form>
+            </text>} else {<text>
+            <a href="@(Blade.Route("my-listings.show", l))" style="color:var(--navy);font-weight:600;font-size:13.5px;">@((((l.Status == "Sold")) ? "View" : "Manage"))</a>
+            </text>}
+          </td>
+        </tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      </text>}
+      </text>}
+    </div>
+

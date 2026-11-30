@@ -1,0 +1,96 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic counts = ViewData["counts"];
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic orderCounts = ViewData["orderCounts"];
+    dynamic p = ViewData["p"];
+    dynamic payCounts = ViewData["payCounts"];
+    dynamic rows = ViewData["rows"];
+    dynamic status = ViewData["status"];
+    dynamic statuses = ViewData["statuses"];
+    dynamic t = ViewData["t"];
+    dynamic view = ViewData["view"];
+}
+ 
+
+@{ ViewData["title"] = "Purchases and payments"; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Purchases"] = null } })}
+
+@{
+counts = (((view == "payments")) ? payCounts : orderCounts);
+statuses = (((view == "payments")) ? new object?[] { "Paid", "Pending", "Failed", "Refunded", "Cancelled" } : new object?[] { "Pending", "Confirmed", "Completed", "Cancelled" });
+}
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">04</span><span class="sec-rule"></span></div>
+          <h1>Purchases and payments</h1>
+          <p class="muted" style="margin-top:6px;">Every order and every payment, including the featured listing fees.</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <a href="@(Blade.Route("admin.purchases.index"))" class="@((((view == "orders")) ? "btn-jic" : "btn-ghost"))"><i class="bi bi-bag"></i> Orders</a>
+          <a href="@(Blade.Route("admin.purchases.index", new Dictionary<string, object?> { ["view"] = "payments" }))" class="@((((view == "payments")) ? "btn-jic" : "btn-ghost"))"><i class="bi bi-credit-card"></i> Payments</a>
+        </div>
+      </div>
+      <div class="tabs">
+        <a href="@(Blade.Route("admin.purchases.index", Php.ArrayFilter(new Dictionary<string, object?> { ["view"] = (((view == "payments")) ? "payments" : null) })))" class="tab @((((!Php.Truthy(status) || !Php.InArray(status, statuses, true))) ? "active" : ""))">All <span class="mono">@(counts["All"])</span></a>
+        @foreach (dynamic __it1 in Php.Iter(statuses)) { t = __it1;<text>
+        <a href="@(Blade.Route("admin.purchases.index", Php.ArrayFilter(new Dictionary<string, object?> { ["view"] = (((view == "payments")) ? "payments" : null), ["status"] = t })))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(Php.Coalesce((Func<object?>)(() => counts[t]), 0))</span></a>
+        </text>}
+      </div>
+      <div class="md-table-scroll">
+      @if (((view == "payments"))) {<text>
+      <table class="data-table">
+        <thead><tr><th style="width:150px;">Payment reference</th><th style="width:120px;">Type</th><th>For</th><th style="width:130px;">Method</th>
+          <th style="width:110px;">Amount</th><th style="width:150px;">Date</th><th style="width:120px;">Status</th></tr></thead>
+        <tbody>
+          @if (Php.Count(rows) > 0) { foreach (dynamic __it1 in Php.Iter(rows)) { p = __it1;<text>
+          <tr>
+            <td class="mono small-txt">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "-"))</td>
+            <td class="small-txt">@(p.PaymentType)</td>
+            <td>@if (Php.Truthy(p.Order)) {<text><a href="@(Blade.Route("admin.purchases.show", p.Order))" class="mono" style="color:var(--navy);">@(p.Order.Reference)</a> <span class="small-txt muted">@(p.Order.Listing?.Title)</span></text>} else {<text><a href="@(Blade.Route("admin.listings.show", p.Listing))" class="mono" style="color:var(--navy);">@(p.Listing.Reference)</a> <span class="small-txt muted">@(p.Listing.Title)</span></text>}</td>
+            <td class="small-txt"><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod)</td>
+            <td class="mono">@(Helpers.Sar(p.Amount, 2))</td>
+            <td class="mono small-txt">@(Php.Format(p.PaymentDate, "d M Y, g:i A"))</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = p.Status }, new Dictionary<string, object?> {  })</td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="7" class="muted">No payments.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </text>} else {<text>
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:110px;">Buyer</th><th style="width:110px;">Seller</th>
+          <th style="width:100px;">Date</th><th style="width:100px;">Amount</th><th style="width:100px;">Commission</th><th style="width:150px;">Payment</th><th style="width:120px;">Status</th><th style="width:150px;">Action</th></tr></thead>
+        <tbody>
+          @if (Php.Count(rows) > 0) { foreach (dynamic __it1 in Php.Iter(rows)) { o = __it1;<text>
+          @{
+l = o.Listing;
+}
+          <tr>
+            <td class="mono"><a href="@(Blade.Route("admin.purchases.show", o))" style="color:var(--navy);">@(o.Reference)</a></td>
+            <td><div style="font-weight:600;font-size:14px;">@(l.Title)</div><div class="small-txt muted">@(l.SubLine)</div></td>
+            <td class="small-txt">@(("@" + o.Buyer.Username))</td>
+            <td class="small-txt">@(("@" + l.Seller.Username))</td>
+            <td class="mono small-txt">@(Php.Format(o.OrderDate, "d M Y"))</td>
+            <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+            <td class="mono">@(Helpers.Sar(o.CommissionFee, 2))</td>
+            <td class="small-txt">@(o.Payment.Summary)<br><span class="mono muted">@(Php.Coalesce((Func<object?>)(() => o.Payment.ReferenceNumber), "-"))</span></td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = o.Status }, new Dictionary<string, object?> {  })</td>
+            <td style="white-space:nowrap;"><a href="@(Blade.Route("admin.purchases.show", o))" style="color:var(--navy);font-weight:600;font-size:13.5px;">View</a>
+              <a href="@(Blade.Route("admin.purchases.invoice", o))" target="_blank" rel="noopener" class="btn-ghost btn-sm-jic" style="margin-left:10px;"><i class="bi bi-printer"></i> Invoice</a></td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="10" class="muted">No orders.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </text>}
+      </div>
+      @if (rows.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = rows, ["noun"] = view, ["top"] = "22px" })</text>}
+    </div>
+

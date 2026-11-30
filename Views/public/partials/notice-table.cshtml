@@ -1,0 +1,20 @@
+ 
+@{
+    dynamic a = ViewData["a"];
+    dynamic rows = ViewData["rows"];
+}
+      <div class="md-table-scroll">
+      <table class="notice-table">
+        <thead><tr><th style="width:150px;">Reference</th><th>Announcement</th><th style="width:170px;">Published</th><th style="width:130px;">Status</th></tr></thead>
+        <tbody>
+          @if (Php.Count(rows) > 0) { foreach (dynamic __it1 in Php.Iter(rows)) { a = __it1;<text>
+          <tr><td class="mono">@(a.Reference)</td>
+              <td>@(a.Message)</td>
+              <td class="mono">@(Php.Format(a.PostedDate, "d M Y"))</td>
+              <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "announcement", ["value"] = a.Status }, new Dictionary<string, object?> {  })</td></tr>
+          </text>} } else {<text>
+          <tr><td colspan="4" class="muted">No announcements have been published yet.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>

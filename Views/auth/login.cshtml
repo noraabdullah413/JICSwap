@@ -1,0 +1,100 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic i = ViewData["i"];
+    dynamic left = ViewData["left"];
+    dynamic lock_ = ViewData["lock"];
+    dynamic max = ViewData["max"];
+    dynamic role = ViewData["role"];
+    dynamic used = ViewData["used"];
+}
+ 
+
+@{ ViewData["title"] = "Sign in"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Sign in" })}
+@section head {
+<style>
+  .auth-main:has(input[name=role][value=admin]:checked) .sw-student-only{display:none !important;}
+</style>
+}
+
+@{
+used = Php.ToInt(Blade.Session("attempts_used", 0));
+max = JicSwap.Controllers.Auth.LoginController.MAX_ATTEMPTS;
+}
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "members" })
+      <div class="auth-main">
+        <div class="auth-head">
+          <div>
+            <h2>Sign in</h2>
+            <p class="small-txt muted" style="margin-top:6px;">Students and the platform admin sign in here.</p>
+          </div>
+        </div>
+
+        @if (Php.Truthy(lock_)) {<text>
+         
+        @{
+left = Php.Max(0, (lock_["until"] - Php.Time()));
+}
+        <div class="sw-lock">
+          <div class="sw-lock-icon"><i class="bi bi-hourglass-split"></i></div>
+          <h3>Sign-in is paused for this account</h3>
+          <p class="muted" style="margin:8px auto 0;max-width:420px;font-size:14.5px;">Three wrong passwords were entered for
+            <strong style="color:var(--ink);">@(lock_["email"])</strong>. For your security you can try again when the timer ends.</p>
+          <div class="sw-lock-timer" data-sw-countdown="@(left)" data-sw-reload>@(Php.Sprintf("%02d:%02d", Php.IntDiv(left, 60), (left % 60)))</div>
+          <div class="small-txt muted">minutes : seconds · until @(Php.Format(Php.CarbonCreateFromTimestamp(lock_["until"]), "g:i A"))</div>
+          <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap;">
+            @if (((lock_["role"] == "student"))) {<text><a href="@(Blade.Route("password.request"))" class="btn-jic"><i class="bi bi-key"></i> Reset my password</a></text>}
+            <a href="@(Blade.Route("home"))" class="btn-ghost">Back to the home page</a>
+          </div>
+        </div>
+
+        </text>} else if (Php.Truthy(Blade.Session("blocked"))) {<text>
+        <div class="sw-lock">
+          <div class="sw-lock-icon blocked"><i class="bi bi-shield-x"></i></div>
+          <h3>This account is suspended</h3>
+          <p class="muted" style="margin:8px auto 0;max-width:430px;font-size:14.5px;">The JIC Swap admin has blocked
+            <strong style="color:var(--ink);">@(Blade.Session("blocked"))</strong>. If you think this is a mistake, write to
+            <a href="mailto:support@@jicswap.jic.edu.sa" style="color:var(--navy);font-weight:600;">support@@jicswap.jic.edu.sa</a>.</p>
+          <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;">
+            <a href="@(Blade.Route("login"))" class="btn-ghost">Use another account</a>
+          </div>
+        </div>
+
+        </text>} else {<text>
+        @if (Php.Truthy(Blade.Session("status"))) {<text>
+        <div class="alert-ok" style="margin-bottom:24px;">
+          <i class="bi bi-check-circle-fill"></i>
+          <div><strong style="color:#0A6B3D;">Password changed.</strong>
+            <div class="small-txt" style="color:#0A6B3D;">@(Blade.Session("status"))</div></div>
+        </div>
+        </text>}
+        <form method="POST" action="@(Blade.Route("login.attempt"))">
+          @Html.AntiForgeryToken()
+          <div class="sw-role" role="radiogroup" aria-label="Sign in as">
+            <label><input class="sw-input" type="radio" name="role" value="student" @(((role != "admin")) ? "checked" : "")><span><i class="bi bi-mortarboard"></i> Student</span></label>
+            <label><input class="sw-input" type="radio" name="role" value="admin" @(((role == "admin")) ? "checked" : "")><span><i class="bi bi-shield-lock"></i> Admin</span></label>
+          </div>
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Email", ["label"] = "College email", ["type"] = "email", ["help"] = "Use the official college address, not a personal email." }, new Dictionary<string, object?> { ["placeholder"] = "name@jic.edu.sa", ["required"] = true, ["maxlength"] = "150", ["autocomplete"] = "username", ["pattern"] = "^[A-Za-z0-9._%+\\-]+@jic\\.edu\\.sa$" })
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Password", ["label"] = "Password", ["type"] = "password" }, new Dictionary<string, object?> { ["placeholder"] = "Enter your password", ["required"] = true, ["maxlength"] = "64", ["autocomplete"] = "current-password" })
+          @if (((used > 0))) {<text>
+          <div class="sw-meter" role="status">
+            <span class="sw-meter-bars" aria-hidden="true">@for (i = 1; ((i <= max)); i++) {<text><i class="@((((i <= used)) ? "used" : ""))"></i></text>}</span>
+            <span>Failed attempt @(used) of @(max). After @(max) the sign-in is paused for 15 minutes.</span>
+          </div>
+          </text>}
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
+            <label class="sw-check" style="display:flex;align-items:center;gap:9px;font-size:14px;">
+              <input class="sw-input" type="checkbox" name="remember" value="1" @(Php.Truthy(Blade.Old("remember")) ? "checked" : "")><span class="check-box-sq"><i class="bi bi-check"></i></span> Keep me signed in on this device</label>
+            <a href="@(Blade.Route("password.request"))" class="sw-student-only" style="font-size:14px;color:var(--navy);text-decoration:none;font-weight:500;">Forgot password?</a>
+          </div>
+          <button type="submit" class="btn-jic btn-block btn-lg-jic">Sign in</button>
+        </form>
+        <div class="sw-student-only">
+          <div class="divider-or">New to JIC Swap?</div>
+          <a href="@(Blade.Route("register"))" class="btn-ghost btn-block btn-lg-jic">Create a student account</a>
+        </div>
+        </text>}
+      </div></div>
+

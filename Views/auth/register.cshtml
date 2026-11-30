@@ -1,0 +1,60 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic m = ViewData["m"];
+    dynamic reg = ViewData["reg"];
+    dynamic v = ViewData["v"];
+}
+ 
+
+@{ ViewData["title"] = "Create account"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Create account" })}
+
+@{
+v = ((Php.PhpFn)(__a => { dynamic _k = Php.Arg(__a, 0); return Blade.Old(_k, Php.Coalesce((Func<object?>)(() => reg[_k]), "")); }));
+}
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "new" })
+      <form class="auth-main" method="POST" action="@(Blade.Route("register.store"))">
+        @Html.AntiForgeryToken()
+        <div class="auth-head">
+          <div>
+            <div class="sec-index"><span class="sec-num">02</span><span class="sec-rule"></span></div>
+            <h2>Create your account</h2>
+            <p class="small-txt muted" style="margin-top:6px;">Step 1 of 3 - your details</p>
+          </div>
+        </div>
+        @if (Blade.AnyError()) {<text>
+        <div class="alert-err">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div><strong style="color:var(--error);">Your account could not be created.</strong>
+            <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(Php.Count(Blade.ErrorKeys()))) @((((Php.Count(Blade.ErrorKeys()) == 1)) ? "field needs" : "fields need")) to be corrected. They are marked below.</div></div>
+        </div>
+        </text>}
+        <div class="form-row-2">
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "FirstName", ["label"] = "First name", ["value"] = v("FirstName") }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "50", ["autocomplete"] = "given-name", ["pattern"] = "^[A-Za-z؀-ۿ\\s'\\-]+$" })
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "LastName", ["label"] = "Last name", ["value"] = v("LastName") }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "50", ["autocomplete"] = "family-name", ["pattern"] = "^[A-Za-z؀-ۿ\\s'\\-]+$" })
+        </div>
+        @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Email", ["label"] = "College email", ["type"] = "email", ["value"] = v("Email"), ["help"] = "A six digit verification code will be sent to this address." }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "150", ["autocomplete"] = "username", ["pattern"] = "^[A-Za-z0-9._%+\\-]+@jic\\.edu\\.sa$", ["placeholder"] = "name@jic.edu.sa" })
+        <div class="form-row-2">
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "PhoneNumber", ["label"] = "Phone number", ["type"] = "tel", ["value"] = Blade.Old("PhoneNumber", Php.Coalesce((Func<object?>)(() => reg["PhoneTyped"]), "")) }, new Dictionary<string, object?> { ["required"] = true, ["inputmode"] = "tel", ["maxlength"] = "16", ["pattern"] = "^(05|9665)([ \\-]?[0-9]){8}$", ["placeholder"] = "05X XXX XXXX", ["autocomplete"] = "tel" })
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Major", ["label"] = "Major" }, new Dictionary<string, object?> {  }, @<text>
+            <select id="Major" name="Major" required class="input-jic @if (Blade.HasError("Major")) {<text> input-error </text>}">
+              <option value="">Choose your major</option>
+              @foreach (dynamic __it1 in Php.Iter(Php.Config("swap.majors"))) { m = __it1;<text><option value="@(m)" @(((v("Major") == m)) ? "selected" : "")>@(m)</option></text>}
+            </select>
+          </text>)
+        </div>
+        <div class="form-row-2">
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Password", ["label"] = "Password", ["type"] = "password", ["help"] = "At least 8 characters." }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "8", ["maxlength"] = "64", ["autocomplete"] = "new-password", ["pattern"] = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,64}$" })
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Password_confirmation", ["label"] = "Confirm password", ["type"] = "password", ["errorKey"] = "Password_confirmation" }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "8", ["maxlength"] = "64", ["autocomplete"] = "new-password" })
+        </div>
+        <label class="sw-check" style="display:flex;align-items:flex-start;gap:10px;margin:6px 0 24px;font-size:14px;">
+          <input class="sw-input" type="checkbox" name="accept_rules" value="1" required @(Php.Truthy(Blade.Old("accept_rules")) ? "checked" : "")><span class="check-box-sq"><i class="bi bi-check"></i></span>
+          <span>I have read and accept the <a href="@(Blade.Route("pages.policies"))#rules" style="color:var(--navy);font-weight:500;">platform rules</a>
+            and the college <a href="@(Blade.Route("pages.policies"))#privacy" style="color:var(--navy);font-weight:500;">privacy policy</a>.</span>
+        </label>
+        @if (Blade.HasError("accept_rules")) {<text><div class="err-txt" style="margin:-16px 0 20px;"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("accept_rules"))</div></text>}
+        <button type="submit" class="btn-jic btn-block btn-lg-jic">Continue to email verification</button>
+      </form></div>
+

@@ -1,0 +1,70 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+    dynamic tiles = ViewData["tiles"];
+}
+ 
+
+@{ ViewData["title"] = "Sales and earnings"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My listings"] = Blade.Route("my-listings.index"), ["Sales and earnings"] = null } })}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>Sales and earnings</h1>
+          <p class="muted" style="margin-top:6px;">Completed sales and bookings. JIC Swap keeps a 5% service commission on each one.</p>
+        </div>
+        <a href="@(Blade.Route("requests.index"))" class="btn-ghost"><i class="bi bi-inbox"></i> Purchase requests</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:26px;">
+        <div class="stat-tile"><div class="stat-num">@(tiles["count"])</div><div class="small-txt muted">Completed sales</div></div>
+        <div class="stat-tile"><div class="stat-num">@(Helpers.Sar(tiles["gross"]))</div><div class="small-txt muted">Sales amount</div></div>
+        <div class="stat-tile"><div class="stat-num">@(Helpers.Sar(tiles["commission"]))</div><div class="small-txt muted">Service commission (5%)</div></div>
+        <div class="stat-tile"><div class="stat-num">@(Helpers.Sar(tiles["earnings"]))</div><div class="small-txt muted">Earnings after commission</div></div>
+      </div>
+      @if (Php.IsEmpty(orders)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-graph-up"></i></div>
+        <h3>No completed sales yet</h3>
+        <p class="muted" style="margin:10px auto 24px;max-width:540px;">When a buyer confirms receipt of one of your items or services, the sale appears here with your earnings.</p>
+        <div style="display:flex;gap:12px;justify-content:center;"><a href="@(Blade.Route("listings.create"))" class="btn-jic btn-lg-jic"><i class="bi bi-plus-lg"></i> Post a listing</a></div>
+      </div>
+      </text>} else {<text>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:120px;">Buyer</th><th style="width:110px;">Completed</th>
+          <th style="width:110px;">Amount</th><th style="width:120px;">Commission</th><th style="width:120px;">Earnings</th><th style="width:130px;">Payment</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(orders)) { o = __it1;<text>
+          @{
+l = o.Listing;
+}
+          <tr>
+            <td class="mono"><a href="@(Blade.Route("requests.show", o))" style="color:inherit;">@(o.Reference)</a></td>
+            <td>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;">@(l.Title)</div>
+                  <div class="small-txt muted">@(l.SubLine)</div></div>
+              </div>
+            </td>
+            <td>@(o.Buyer.ShortName)</td>
+            <td class="mono small-txt">@(Php.Format(o.CompletedDate, "d M Y"))</td>
+            <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+            <td class="mono">− @(Helpers.Sar(o.CommissionFee, 2))</td>
+            <td class="mono" style="color:var(--navy);font-weight:600;">@(Helpers.Sar(o.Earnings, 2))</td>
+            <td class="small-txt">@(o.Payment.Summary)</td>
+          </tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (orders.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = orders, ["noun"] = "sales", ["top"] = "22px" })</text>}
+      </text>}
+    </div>
+

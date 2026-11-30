@@ -1,0 +1,64 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic a = ViewData["a"];
+    dynamic n = ViewData["n"];
+    dynamic rows = ViewData["rows"];
+}
+ 
+
+@{ ViewData["title"] = "Announcements"; }
+@{ ViewData["nav"] = "more"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Announcements"] = null } })}
+
+@{
+n = Php.Count(Blade.ErrorKeys());
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">08</span><span class="sec-rule"></span></div>
+          <h1>Announcements</h1>
+          <p class="muted" style="margin-top:6px;">Active announcements appear on the home page and under the students’ bell.</p>
+        </div>
+        <a href="@(Blade.Route("home"))" target="_blank" class="btn-ghost"><i class="bi bi-box-arrow-up-right"></i> See the home page</a>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div class="md-table-scroll">
+        <table class="data-table">
+          <thead><tr><th style="width:140px;">Reference</th><th>Announcement</th><th style="width:120px;">Published</th><th style="width:110px;">Status</th><th style="width:100px;">Action</th></tr></thead>
+          <tbody>
+            @foreach (dynamic __it1 in Php.Iter(rows)) { a = __it1;<text>
+            <tr>
+              <td class="mono">@(a.Reference)</td>
+              <td><div style="font-weight:600;font-size:14px;">@(a.Title)</div><div class="small-txt muted">@(a.Message)</div></td>
+              <td class="mono small-txt">@(Php.Format(a.PostedDate, "d M Y"))</td>
+              <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "announcement", ["value"] = a.Status }, new Dictionary<string, object?> {  })</td>
+              <td>@if (((a.Status == "Active"))) {<text><form method="POST" action="@(Blade.Route("admin.announcements.archive", a))" class="sw-inline" data-sw-confirm="@(a.Reference) is removed from the home page and the students’ notifications." data-sw-confirm-title="Archive this announcement?" data-sw-confirm-ok="Archive" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-archive">@Html.AntiForgeryToken()<button type="submit" class="sw-link" style="color:var(--navy);font-weight:600;font-size:13.5px;">Archive</button></form></text>} else {<text><span class="small-txt muted">-</span></text>}</td>
+            </tr>
+            </text>}
+          </tbody>
+        </table>
+        </div>
+        <form class="panel" method="POST" action="@(Blade.Route("admin.announcements.store"))" data-sw-confirm="The announcement is published now on the home page and to every student." data-sw-confirm-title="Publish this announcement?" data-sw-confirm-ok="Publish" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-megaphone">
+          @Html.AntiForgeryToken()
+          <div class="panel-head"><h4>New announcement</h4><span class="small-txt muted">Published now</span></div>
+          <div class="panel-body">
+            @if (Php.Truthy(n)) {<text>
+            <div class="alert-jic alert-err" style="margin-bottom:20px;">
+              <i class="bi bi-exclamation-octagon-fill"></i>
+              <div><strong style="color:var(--error);">The announcement could not be published.</strong>
+                <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected.</div></div>
+            </div>
+            </text>}
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Title", ["label"] = "Title" }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "150", ["placeholder"] = "For example: Exam week hand over times" })
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Message", ["label"] = "Message", ["help"] = "Shown in the Announcements table on the home page." }, new Dictionary<string, object?> {  }, @<text>
+              <textarea id="Message" name="Message" rows="5" required maxlength="2000" class="input-jic @if (Blade.HasError("Message")) {<text> input-error </text>}">@(Blade.Old("Message"))</textarea>
+            </text>)
+            <button type="submit" class="btn-jic btn-block btn-lg-jic"><i class="bi bi-megaphone"></i> Publish the announcement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+

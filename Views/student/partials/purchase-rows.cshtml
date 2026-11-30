@@ -1,0 +1,36 @@
+ 
+@{
+    dynamic act = ViewData["act"];
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+    dynamic print = ViewData["print"];
+    dynamic url = ViewData["url"];
+}
+ 
+        @foreach (dynamic __it1 in Php.Iter(orders)) { o = __it1;<text>
+        @{
+l = o.Listing;
+}
+        <tr>
+          <td class="mono">@(o.Reference)</td>
+          <td>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+              <div><div style="font-weight:600;font-size:14px;">@(l.Title)</div>
+                <div class="small-txt muted">@(l.SubLine)</div></div>
+            </div>
+          </td>
+          <td>@(l.Seller.ShortName)</td>
+          <td class="mono small-txt">@(Php.Format(o.OrderDate, "d M Y"))</td>
+          <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+          <td class="small-txt">@((Php.Truthy(o.Payment) ? o.Payment.Summary : "-"))</td>
+          <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = o.Status }, new Dictionary<string, object?> {  })</td>
+          @if (!Php.Truthy((print ?? false))) {<text>
+          @{
+var __t493832 = (Php.InArray(o.Status, new object?[] { "Pending", "Confirmed" }, true) ? new object?[] { "Track", Blade.Route("purchases.show", o) } : ((((((o.Status == "Completed")) && !Php.Truthy(o.Review))) ? new object?[] { "Review", Blade.Route("purchases.review", o) } : new object?[] { "View", Blade.Route("purchases.show", o) }))); act = __t493832[0]; url = __t493832[1];
+}
+          <td><a href="@(url)" style="color:var(--navy);font-weight:600;font-size:13.5px;">@(act)</a></td>
+          </text>}
+        </tr>
+        </text>}

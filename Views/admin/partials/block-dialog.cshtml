@@ -1,0 +1,22 @@
+ 
+@{
+    dynamic s = ViewData["s"];
+}
+    <div class="modal-veil sw-dialog" id="block@(s.StudentID)" hidden>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-slash-circle" style="color:var(--error);"></i> Block @(("@" + s.Username))</h4>
+          <span class="ref">@(s.FullName)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("admin.students.block", s))">
+          @Html.AntiForgeryToken()
+          <div class="alert-jic alert-warn"><i class="bi bi-exclamation-triangle"></i>
+            <div class="small-txt">The student can no longer sign in. Their available listings become <strong>Inactive</strong> and
+              their pending or confirmed orders are <strong>cancelled</strong> - online payments are refunded.</div></div>
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn-danger-jic btn-block btn-lg-jic"><i class="bi bi-slash-circle"></i> Block the account</button>
+            <button type="button" class="btn-ghost btn-block btn-lg-jic" data-sw-close>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>

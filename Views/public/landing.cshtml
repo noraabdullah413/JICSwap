@@ -1,0 +1,157 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic announcements = ViewData["announcements"];
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic counts = ViewData["counts"];
+    dynamic featured = ViewData["featured"];
+    dynamic itemIndex = ViewData["itemIndex"];
+    dynamic kpi = ViewData["kpi"];
+    dynamic l = ViewData["l"];
+    dynamic services = ViewData["services"];
+    dynamic stats = ViewData["stats"];
+    dynamic tile = ViewData["tile"];
+}
+ 
+
+@{ ViewData["nav"] = "home"; }
+@{ ViewData["footer"] = "1"; }
+
+     
+    <div class="hero">
+      <img src="@(Helpers.Asset("img/campus-hero.jpg"))" alt="Jubail Industrial College campus" class="hero-photo">
+      <div class="hero-veil"></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><i class="bi bi-patch-check-fill"></i> Official student marketplace</div>
+          <h1>Buy, sell and exchange inside the JIC community.</h1>
+          <p class="hero-lead">One trusted place for Jubail Industrial College students to sell second hand items,
+             offer student services, and arrange a safe hand over on campus.</p>
+          <div class="hero-cta">
+            <a href="@(Blade.Route("browse"))" class="btn-white btn-lg-jic"><i class="bi bi-grid"></i> Browse listings</a>
+            <a href="@(Blade.Route("listings.create"))" class="btn-outline-white btn-lg-jic"><i class="bi bi-plus-lg"></i> Post a listing</a>
+          </div>
+        </div>
+        <form class="search-panel" action="@(Blade.Route("browse"))" method="get">
+          <div class="search-field search-cat">
+            <i class="bi bi-list-ul"></i>
+            <select name="category[]" aria-label="Category"><option value="">All categories</option>@foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text><option value="@(c.CategoryID)">@(c.CategoryName)</option></text>}</select>
+          </div>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="text" name="q" maxlength="100" placeholder="Search for a textbook, calculator, tutoring session…" aria-label="Keyword">
+          </div>
+          <button type="submit" class="btn-jic btn-lg-jic">Search</button>
+        </form>
+      </div>
+    </div>
+    <div class="hero-trust">
+      <div class="trust-item"><i class="bi bi-mortarboard-fill"></i> JIC students only - verified by college email</div>
+      <div class="trust-item"><i class="bi bi-shield-lock-fill"></i> Payments secured through Moyasar</div>
+      <div class="trust-item"><i class="bi bi-clipboard-check-fill"></i> Complaints reviewed by the college admin</div>
+      <div class="trust-item"><i class="bi bi-geo-alt-fill"></i> Hand over at approved campus points</div>
+    </div>
+    @await Html.IncludeAsync("svg.diag-strip")
+@await Html.IncludeAsync("public.partials.ann-ticker", new Dictionary<string, object?> { ["rows"] = announcements })
+
+     
+    <div class="section section-cream" style="padding-top:48px;padding-bottom:48px;">
+      <div class="kpi-band">
+        <div class="kpi"><div class="kpi-num">@(Helpers.NumberFormat(kpi["available"]))</div><div class="kpi-label">Listings available now</div>
+          <div class="kpi-foot"><i class="bi bi-arrow-up-short"></i> @(Helpers.NumberFormat(kpi["week"])) added this week</div></div>
+        <div class="kpi"><div class="kpi-num">@(Helpers.NumberFormat(kpi["services"]))</div><div class="kpi-label">Student services offered</div>
+          <div class="kpi-foot"><i class="bi bi-patch-check"></i> Proof of experience required</div></div>
+        <div class="kpi"><div class="kpi-num">@(Helpers.NumberFormat(kpi["students"]))</div><div class="kpi-label">Verified JIC students</div>
+          <div class="kpi-foot"><i class="bi bi-mortarboard"></i> Across 5 departments</div></div>
+        <div class="kpi"><div class="kpi-num">@(Helpers.NumberFormat(kpi["completed"]))</div><div class="kpi-label">Purchases completed</div>
+          <div class="kpi-foot"><i class="bi bi-calendar-check"></i> Semester 481</div></div>
+      </div>
+    </div>
+
+     
+    <div class="section">
+      <div class="sec-head">
+        <div>
+          <h2>How JIC Swap works</h2>
+          <p class="sec-sub">Three steps from registration to a completed hand over on campus, with the college
+             supervising every transaction.</p>
+        </div>
+        <a href="@(Blade.Route("pages.how"))" class="btn-ghost">Read the full process <i class="bi bi-arrow-right"></i></a>
+      </div>
+@await Html.IncludeAsync("public.partials.stepper")
+    </div>
+
+     
+    <div class="section section-sand">
+      <div class="sec-head">
+        <div>
+          <h2>Browse by category</h2>
+          <p class="sec-sub">Items and services are organised in categories managed by the platform admin.</p>
+        </div>
+        <a href="@(Blade.Route("browse"))" class="btn-ghost">View all categories <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="cat-grid">
+        @{
+itemIndex = 0;
+}
+        @foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text>
+        @{
+tile = (((c.CategoryType == "Service")) ? Php.Config("swap.service_tile_style") : Php.Config("swap.item_tile_styles")[(itemIndex++ % 4)]);
+}
+        <a class="cat-card" href="@(Blade.Route("browse", new Dictionary<string, object?> { ["category"] = new object?[] { c.CategoryID } }))"><div class="cat-icon" style="@(tile)"><i class="bi @(c.Icon)"></i></div>
+          <div><div class="cat-name">@(c.CategoryName)</div><div class="cat-count">@(Helpers.NumberFormat(Php.Coalesce((Func<object?>)(() => counts[c.CategoryID]), 0))) @((((c.CategoryType == "Service")) ? "services" : "listings"))</div></div></a>
+        </text>}
+      </div>
+    </div>
+
+     
+    <div class="section">
+      <div class="sec-head">
+        <div>
+          <h2>Featured listings</h2>
+          <p class="sec-sub">Sellers can feature a listing for SAR 15 so it appears at the top of the results for 7 days.</p>
+        </div>
+        <a href="@(Blade.Route("browse"))" class="btn-ghost">See all @(Helpers.NumberFormat(kpi["available"])) listings <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="card-grid">
+        @foreach (dynamic __it1 in Php.Iter(featured)) { l = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null), ["variant"] = "public" }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+    </div>
+
+     
+    <div class="section section-cream">
+      <div class="sec-head">
+        <div>
+          <h2>Student services</h2>
+          <p class="sec-sub">Every service provider uploads a proof of experience - a course grade for tutoring, or
+             samples of previous work for any other service.</p>
+        </div>
+        <a href="@(Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service" }))" class="btn-ghost">Browse all services <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-4">
+        @foreach (dynamic __it1 in Php.Iter(services)) { l = __it1;<text>
+        @await Html.ComponentAsync("svc-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+    </div>
+
+     
+    <div class="section section-sand">
+@await Html.IncludeAsync("public.partials.initiative", new Dictionary<string, object?> { ["noIndex"] = true })
+    </div>
+
+     
+    <div class="section">
+      <div class="sec-head">
+        <div>
+          <h2>Announcements</h2>
+          <p class="sec-sub">Policy updates published by the platform admin.</p>
+        </div>
+        <a href="@(Blade.Route("announcements.index"))" class="btn-ghost">All announcements <i class="bi bi-arrow-right"></i></a>
+      </div>
+@await Html.IncludeAsync("public.partials.ann-cards", new Dictionary<string, object?> { ["rows"] = announcements })
+    </div>
+

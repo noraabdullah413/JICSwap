@@ -1,0 +1,21 @@
+ 
+@{
+    dynamic a = ViewData["a"];
+    dynamic copy = ViewData["copy"];
+    dynamic rows = ViewData["rows"];
+}
+ 
+@if (Php.Truthy(Php.Count(rows))) {<text>
+    <div class="ann-ticker" role="region" aria-label="Latest announcements">
+      <a href="@(Blade.Route("announcements.index"))" class="ann-ticker-label" style="text-decoration:none;"><i class="bi bi-megaphone-fill"></i><span>Announcements</span></a>
+      <div class="ann-ticker-track">
+        <div class="ann-ticker-move">
+          @foreach (dynamic __it1 in Php.Iter(new object?[] { 1, 2 })) { copy = __it1;<text>
+          @foreach (dynamic __it2 in Php.Iter(rows)) { a = __it2;<text>
+          <a href="@(Blade.Route("announcements.index"))#@(a.Reference)" @if (((copy == 2))) {<text> aria-hidden="true" tabindex="-1" </text>}><i class="bi bi-dot"></i><span class="mono">@(a.Reference)</span> @(a.Title): @(a.Message)</a>
+          </text>}
+          </text>}
+        </div>
+      </div>
+    </div>
+</text>}

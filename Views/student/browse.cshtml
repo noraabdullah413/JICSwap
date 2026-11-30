@@ -1,0 +1,152 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic bit = ViewData["bit"];
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic chips = ViewData["chips"];
+    dynamic counts = ViewData["counts"];
+    dynamic current = ViewData["current"];
+    dynamic f = ViewData["f"];
+    dynamic filtered = ViewData["filtered"];
+    dynamic k = ViewData["k"];
+    dynamic l = ViewData["l"];
+    dynamic label = ViewData["label"];
+    dynamic num = ViewData["num"];
+    dynamic p = ViewData["p"];
+    dynamic popular = ViewData["popular"];
+    dynamic popularTitle = ViewData["popularTitle"];
+    dynamic results = ViewData["results"];
+    dynamic stats = ViewData["stats"];
+    dynamic total = ViewData["total"];
+    dynamic url = ViewData["url"];
+    dynamic v = ViewData["v"];
+    dynamic vv = ViewData["vv"];
+    dynamic widen = ViewData["widen"];
+}
+ 
+
+@{ ViewData["title"] = (((f["q"] != "")) ? "Search results" : "Browse listings"); }
+@{ ViewData["nav"] = (((f["type"] == "service")) ? "services" : "browse"); }
+@{
+current = (((((f["q"] != "")) || Php.Truthy(filtered))) ? "Search results" : ((((f["type"] == "service")) ? "Student services" : "All categories")));
+num = (((total == 0)) ? "03" : ((Php.Truthy(filtered) ? "02" : "01")));
+}
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), (((((f["type"] == "service")) ? "Services" : "Browse")), Blade.Route("browse", (((f["type"] == "service")) ? new Dictionary<string, object?> { ["type"] = "service" } : new PhpArray()))), (current, null)) })}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">@(num)</span><span class="sec-rule"></span></div>
+          @if (((f["q"] != ""))) {<text>
+          <h1>Search results for “@(f["q"])”</h1>
+          </text>} else {<text>
+          <h1>@((((f["type"] == "service")) ? "Student services" : "Browse listings"))</h1>
+          <p class="muted" style="margin-top:6px;">@((((f["type"] == "service")) ? "Services offered by verified JIC students." : "Items and services posted by verified JIC students."))</p>
+          </text>}
+        </div>
+        @if (!Php.Truthy(filtered)) {<text>
+        <div style="display:flex;gap:10px;">
+          <a href="@(Blade.Route("favourites.index"))" class="btn-ghost"><i class="bi bi-heart"></i> My favourites</a>
+        </div>
+        </text>}
+      </div>
+      @if (Php.Truthy(chips)) {<text>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center;">
+        <span class="small-txt muted">Active filters:</span>
+        @foreach (dynamic __it1 in Php.Iter(chips)) { label = __it1[0]; url = __it1[1];<text>
+        <a class="chip" href="@(url)" style="text-decoration:none;">@(label) <i class="bi bi-x"></i></a>
+        </text>}
+        <a class="small-txt" href="@(Blade.Route("browse", (((f["q"] != "")) ? new Dictionary<string, object?> { ["q"] = f["q"] } : new PhpArray())))" style="color:var(--navy);font-weight:600;text-decoration:none;">Clear all filters</a>
+      </div>
+      </text>}
+      <div class="layout-2">
+
+      <form class="panel" method="get" action="@(Blade.Route("browse"))" data-sw-autosubmit>
+        @if (((f["q"] != ""))) {<text><input type="hidden" name="q" value="@(f["q"])"></text>}
+        <input type="hidden" name="sort" value="@(f["sort"])">
+        <div class="panel-head"><h4><i class="bi bi-funnel"></i> Filters</h4>
+          <a href="@(Blade.Route("browse", (((f["q"] != "")) ? new Dictionary<string, object?> { ["q"] = f["q"] } : new PhpArray())))" class="small-txt" style="color:var(--navy);font-weight:600;text-decoration:none;">Clear all</a></div>
+        <div class="filter-group">
+          <div class="filter-title">Listing type</div>
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "type", ["value"] = "all", ["checked"] = (f["type"] == "all"), ["count"] = Helpers.NumberFormat(counts["all"]) }, new Dictionary<string, object?> {  }, @<text>All listings</text>)
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "type", ["value"] = "item", ["checked"] = (f["type"] == "item"), ["count"] = Helpers.NumberFormat(counts["item"]) }, new Dictionary<string, object?> {  }, @<text>Items only</text>)
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "type", ["value"] = "service", ["checked"] = (f["type"] == "service"), ["count"] = Helpers.NumberFormat(counts["service"]) }, new Dictionary<string, object?> {  }, @<text>Services only</text>)
+        </div>
+        <div class="filter-group"><div class="filter-title">Category</div>@foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text>@await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "category[]", ["value"] = c.CategoryID, ["checked"] = Php.InArray(c.CategoryID, f["category"]), ["count"] = Helpers.NumberFormat(Php.Coalesce((Func<object?>)(() => counts["cat"][c.CategoryID]), 0)) }, new Dictionary<string, object?> {  }, @<text>@(c.CategoryName)</text>)</text>}</div>
+        <div class="filter-group">
+          <div class="filter-title">Price range (SAR)</div>
+          <div class="range-row">
+            <input class="input-jic" type="number" name="min" min="0" max="20000" step="1" placeholder="Min" aria-label="Minimum price" value="@((((f["min"] != null)) ? Php.ToFloat(f["min"]) : ""))">
+            <span class="muted">-</span>
+            <input class="input-jic" type="number" name="max" min="0" max="20000" step="1" placeholder="Max" aria-label="Maximum price" value="@((((f["max"] != null)) ? Php.ToFloat(f["max"]) : ""))">
+          </div>
+        </div>
+        <div class="filter-group"><div class="filter-title">Condition</div>@foreach (dynamic __it1 in Php.Iter(new object?[] { "Like New", "New", "Good", "Fair" })) { c = __it1;<text>@await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "condition[]", ["value"] = c, ["checked"] = Php.InArray(c, f["condition"]), ["count"] = Helpers.NumberFormat(Php.Coalesce((Func<object?>)(() => counts["cond"][c]), 0)) }, new Dictionary<string, object?> {  }, @<text>@(Helpers.ConditionLabel(c))</text>)</text>}</div>
+        <div class="filter-group">
+          <div class="filter-title">Seller rating</div>
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "rating", ["value"] = "", ["checked"] = !Php.Truthy(f["rating"]) }, new Dictionary<string, object?> {  }, @<text>Any rating</text>)
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "rating", ["value"] = "4.5", ["checked"] = (f["rating"] == "4.5"), ["count"] = Helpers.NumberFormat(counts["r45"]) }, new Dictionary<string, object?> {  }, @<text>4.5 and above</text>)
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["type"] = "radio", ["name"] = "rating", ["value"] = "4.0", ["checked"] = (f["rating"] == "4.0"), ["count"] = Helpers.NumberFormat(counts["r40"]) }, new Dictionary<string, object?> {  }, @<text>4.0 and above</text>)
+        </div>
+        <div class="filter-group">
+          <div class="filter-title">Meeting point</div>
+          @foreach (dynamic __it1 in Php.AsKeyed(Php.Config("swap.meeting_points"))) { bit = __it1.Key; p = __it1.Value;<text>
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "point[]", ["value"] = bit, ["checked"] = Php.InArray(bit, f["point"]) }, new Dictionary<string, object?> {  }, @<text>@(p["name"])</text>)
+          </text>}
+        </div>
+      </form>
+        <div>
+@if (((total > 0))) {<text>
+
+      <div class="toolbar">
+        <div><h3 style="font-size:17px;">@if (Php.Truthy(filtered)) {<text>@(Helpers.NumberFormat(total)) of @(Helpers.NumberFormat(counts["all"])) listings match your filters </text>} else {<text>@(Helpers.NumberFormat(total)) listings available </text>}</h3></div>
+        <form style="display:flex;gap:10px;align-items:center;" method="get" action="@(Blade.Route("browse"))" data-sw-autosubmit>
+          @foreach (dynamic __it1 in Php.AsKeyed(Blade.RequestExcept(new object?[] { "sort", "page" }))) { k = __it1.Key; v = __it1.Value;<text>
+            @foreach (dynamic __it2 in Php.Iter(Php.ToArray(v))) { vv = __it2;<text><input type="hidden" name="@((Php.IsArray(v) ? (k + "[]") : k))" value="@(vv)"></text>}
+          </text>}
+          <span class="small-txt muted">Sort by</span>
+          <span class="sort-box"><select name="sort" aria-label="Sort by">
+            @foreach (dynamic __it1 in Php.AsKeyed(new Dictionary<string, object?> { ["featured"] = "Featured first", ["newest"] = "Newest", ["price_asc"] = "Price: low to high", ["price_desc"] = "Price: high to low", ["rating"] = "Seller rating" })) { k = __it1.Key; label = __it1.Value;<text>
+            <option value="@(k)" @(((f["sort"] == k)) ? "selected" : "")>@(label)</option>
+            </text>}
+          </select> <i class="bi bi-chevron-down" style="font-size:11px;color:var(--muted);"></i></span>
+        </form>
+      </div>
+          <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(results)) { l = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+          </div>
+          @if (Php.Truthy(widen)) {<text>
+          <div class="alert-jic alert-info" style="margin-top:24px;">
+            <i class="bi bi-lightbulb"></i>
+            <div class="small-txt">Widen the price range to <a href="@(Blade.Route("browse", Php.ArrayMerge(Blade.RequestExcept("page"), new Dictionary<string, object?> { ["max"] = widen["max"] })))" style="color:inherit;">@(Helpers.Sar(widen["min"])) – @(Helpers.NumberFormat(widen["max"]))</a> to see @(widen["more"]) more matching listing@((((widen["more"] == 1)) ? "" : "s")).</div>
+          </div>
+          </text>}
+          @if (((!Php.Truthy(filtered) || results.HasPages()))) {<text>
+@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = results, ["noun"] = "listings" })
+          </text>}
+</text>} else {<text>
+          <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-search"></i></div>
+            <h3>No listing matches this search</h3>
+            <p class="muted" style="margin:10px auto 22px;max-width:520px;">No student is currently selling
+               @if (((f["q"] != ""))) {<text>“@(f["q"])”</text>} else {<text> anything </text>} with these filters. Try a shorter keyword or remove a filter.</p>
+            <div style="display:flex;gap:12px;justify-content:center;">
+              <a href="@(Blade.Route("browse"))" class="btn-ghost">Clear the filters</a>
+            </div>
+          </div>
+          @if (Php.Truthy(Php.Count(popular))) {<text>
+          <h3 style="margin:34px 0 16px;">@(popularTitle)</h3>
+          <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(popular)) { l = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+          </div>
+          </text>}
+</text>}
+        </div>
+      </div>
+    </div>
+

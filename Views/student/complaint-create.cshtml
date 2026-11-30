@@ -1,0 +1,101 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic lid = ViewData["lid"];
+    dynamic listings = ViewData["listings"];
+    dynamic n = ViewData["n"];
+    dynamic preset = ViewData["preset"];
+    dynamic r = ViewData["r"];
+    dynamic t = ViewData["t"];
+    dynamic type = ViewData["type"];
+    dynamic username = ViewData["username"];
+}
+ 
+
+@{ ViewData["title"] = "Submit a complaint"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My complaints"] = Blade.Route("complaints.index"), ["Submit a complaint"] = null } })}
+@{
+n = Php.Count(Blade.ErrorKeys());
+t = Blade.Old("ReportType", type);
+lid = Php.ToStr(Blade.Old("ListingID", preset?.ListingID));
+}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>Submit a complaint</h1>
+          <p class="muted" style="margin-top:6px;">Tell the admin what went wrong. The student you report does not see your name
+             until the admin contacts both of you.</p>
+        </div>
+      </div>
+      @if (Php.Truthy(n)) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">Your complaint could not be sent.</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) required @((((n == 1)) ? "field is" : "fields are")) missing or incorrect. @((((n == 1)) ? "It is" : "They are")) marked below.</div></div>
+      </div>
+      </text>}
+      <form method="POST" action="@(Blade.Route("complaints.store"))">
+      @Html.AntiForgeryToken()
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>1. What is the complaint about?</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body"><div style="display:grid;gap:12px;">
+              @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "ReportType", ["value"] = "Listing", ["title"] = "A listing", ["sub"] = "An item that is not as described, a misleading price, a duplicate", ["icon"] = "bi-box-seam", ["logo"] = "background:#EDF1FA;color:var(--navy);", ["checked"] = (t == "Listing") }, new Dictionary<string, object?> {  })
+              @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "ReportType", ["value"] = "Service", ["title"] = "A service", ["sub"] = "A session that started late, work that was not delivered", ["icon"] = "bi-easel", ["logo"] = "background:var(--purple-050);color:#4B2A9B;", ["checked"] = (t == "Service") }, new Dictionary<string, object?> {  })
+              @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "ReportType", ["value"] = "User", ["title"] = "A student", ["sub"] = "A no-show at the meeting point, rude or inappropriate messages", ["icon"] = "bi-person", ["logo"] = "background:var(--gold-050);color:#8A6440;", ["checked"] = (t == "User") }, new Dictionary<string, object?> {  })
+            </div>@if (Blade.HasError("ReportType")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("ReportType"))</div></text>}</div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>2. Listing or student</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "ListingID", ["label"] = "Listing or service", ["fieldStyle"] = "margin-bottom:0;", ["help"] = "For a student complaint this is optional." }, new Dictionary<string, object?> {  }, @<text>
+                  <select id="ListingID" name="ListingID" class="input-jic @if (Blade.HasError("ListingID")) {<text> input-error </text>}">
+                    <option value="">Choose a listing</option>
+                    @foreach (dynamic __it1 in Php.Iter(listings)) { l = __it1;<text><option value="@(l.ListingID)" @(((lid == Php.ToStr(l.ListingID))) ? "selected" : "")>@(l.Reference) · @(Str.Limit(l.Title, 40))</option></text>}
+                  </select>
+                </text>)
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "reported_username", ["label"] = "Student username", ["fieldStyle"] = "margin-bottom:0;", ["value"] = Blade.Old("reported_username", username), ["help"] = "Needed for a complaint about a student." }, new Dictionary<string, object?> { ["placeholder"] = "For example: sara.q", ["maxlength"] = "20" })
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>3. Reason and description</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body">
+              @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Reason", ["label"] = "Reason" }, new Dictionary<string, object?> {  }, @<text>
+                <select id="Reason" name="Reason" required class="input-jic @if (Blade.HasError("Reason")) {<text> input-error </text>}">
+                  <option value="">Choose a reason</option>
+                  @foreach (dynamic __it1 in Php.Iter(Php.Config("swap.complaint_reasons"))) { r = __it1;<text><option value="@(r)" @(((Blade.Old("Reason") == r)) ? "selected" : "")>@(r)</option></text>}
+                </select>
+              </text>)
+              @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Description", ["label"] = "Description", ["fieldStyle"] = "margin-bottom:0;", ["help"] = "At least 20 characters. Mention the purchase reference, the date and what happened." }, new Dictionary<string, object?> {  }, @<text>
+                <textarea id="Description" name="Description" rows="5" required minlength="20" maxlength="1000" class="input-jic @if (Blade.HasError("Description")) {<text> input-error </text>}" placeholder="For example: the goggles were described as unused but one lens is scratched.">@(Blade.Old("Description"))</textarea>
+              </text>)
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>How complaints are handled</h4></div>
+            <div class="panel-body">
+              <ul class="timeline">
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span><div class="tl-body"><h4>Pending</h4><p class="small-txt muted">The complaint is sent to the platform admin.</p></div></li>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span><div class="tl-body"><h4>Under review</h4><p class="small-txt muted">The admin reads the listing and the chat linked to it.</p></div></li>
+                <li class="tl-item"><span class="tl-dot open"></span><div class="tl-body"><h4>Resolved or dismissed</h4><p class="small-txt muted">The admin can warn the student, remove the listing or block the account.</p></div></li>
+              </ul>
+              <button type="submit" class="btn-jic btn-block btn-lg-jic" style="margin-top:22px;"><i class="bi bi-flag"></i> Send the complaint</button>
+            </div>
+          </div>
+          <div class="alert-jic alert-info" style="margin-top:20px;">
+            <i class="bi bi-shield-check"></i>
+            <div class="small-txt">Messages are linked to the listing and can be reviewed by the admin if a complaint is submitted.</div>
+          </div>
+        </div>
+      </div>
+      </form>
+    </div>
+

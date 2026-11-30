@@ -1,0 +1,86 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic order = ViewData["order"];
+    dynamic p = ViewData["p"];
+    dynamic point = ViewData["point"];
+    dynamic seller = ViewData["seller"];
+    dynamic sellerStats = ViewData["sellerStats"];
+}
+ 
+
+@{
+l = order.Listing;
+p = order.Payment;
+seller = l.Seller;
+point = Helpers.PointByName(order.MeetingPoint);
+}
+@{ ViewData["title"] = "Request sent"; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My purchases", Blade.Route("purchases.index")), (order.Reference, Blade.Route("purchases.show", order)), ("Confirmation", null)) })}
+
+    <div class="page-body" style="padding-bottom:60px;">
+      <div style="max-width:880px;margin:0 auto;">
+        <div class="panel">
+          <div class="panel-body" style="padding:38px 40px;">
+            <div style="display:flex;gap:20px;align-items:flex-start;">
+              <span style="width:64px;height:64px;border-radius:50%;background:var(--green-050);border:2px solid var(--green);
+                           display:flex;align-items:center;justify-content:center;color:#0A6B3D;font-size:30px;flex:none;">
+                <i class="bi bi-check-lg"></i></span>
+              <div>
+                <h1 style="font-size:28px;">Your @((l.IsService() ? "booking" : "purchase")) request has been sent</h1>
+                <p class="muted" style="margin-top:8px;">@(seller.FirstName) has been notified and has 24 hours to accept or reject
+                   your request. You will get a notification as soon as the seller replies.</p>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px;">
+              <div class="panel" style="background:var(--sand);">
+                <div class="panel-body" style="padding:16px 18px;">
+                  <div class="small-txt muted">Purchase reference</div>
+                  <div class="mono" style="font-size:19px;font-weight:600;color:var(--navy);">@(order.Reference)</div>
+                </div>
+              </div>
+              <div class="panel" style="background:var(--sand);">
+                <div class="panel-body" style="padding:16px 18px;">
+                  <div class="small-txt muted">Payment reference</div>
+                  <div class="mono" style="font-size:19px;font-weight:600;color:var(--navy);">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "Cash at the hand over"))</div>
+                </div>
+              </div>
+            </div>
+            <div class="panel" style="margin-top:20px;">
+              <div class="panel-head"><h4>Summary</h4>@if (((order.Status == "Pending"))) {<text><span class="pill pill-pending">Pending seller approval</span></text>} else {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = order.Status }, new Dictionary<string, object?> {  })</text>}</div>
+              <div class="panel-body">
+                <div style="display:flex;gap:14px;margin-bottom:16px;">
+                  <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:104px;height:70px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                  <div><div style="font-weight:600;">@(l.Title)</div>
+                    <div class="small-txt muted">@(l.SubLine) · @(l.Reference)</div></div>
+                </div>
+                <div class="panel-row"><span class="muted">Seller</span><span>@(seller.ShortName)@if (((sellerStats["rating"] != null))) {<text> · @(Helpers.NumberFormat(sellerStats["rating"], 1)) ★</text>}</span></div>
+                <div class="panel-row"><span class="muted">@((((p.Status == "Paid")) ? "Amount paid" : "Amount to pay"))</span><span class="mono">@(Helpers.Sar(order.Amount, 2))</span></div>
+                <div class="panel-row"><span class="muted">Payment method</span><span><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod) · @(p.Status)</span></div>
+                <div class="panel-row"><span class="muted">Meeting point</span><span>@(order.MeetingPoint)</span></div>
+                <div class="panel-row"><span class="muted">Day and time</span><span>@(Php.Format(order.MeetingTime, "l d M Y, g:i A"))</span></div>
+                <div class="panel-row"><span class="muted">Service commission</span>
+                  <span class="small-txt muted">@(Helpers.Sar(order.CommissionFee, 2)) (5%) deducted from the seller</span></div>
+              </div>
+            </div>
+            <h4 style="margin:28px 0 14px;">What happens next</h4>
+            <div class="stepper-h">
+              <div class="step-h"><span class="step-dot dot-now">1</span>
+                <div><h4>Seller accepts</h4><div class="small-txt">Within 24 hours.@((l.IsItem() ? " The item is then reserved for you." : " The booking is then confirmed."))</div></div></div>
+              <div class="step-h"><span class="step-dot dot-next">2</span>
+                <div><h4>You meet on campus</h4><div class="small-txt">@(order.MeetingPoint), @(Php.Format(order.MeetingTime, "l g:i A")).</div></div></div>
+              <div class="step-h"><span class="step-dot dot-next">3</span>
+                <div><h4>You confirm receipt</h4><div class="small-txt">The purchase is completed and you can review the seller.</div></div></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:28px;">
+              <a href="@(Blade.Route("purchases.show", order))" class="btn-jic btn-lg-jic"><i class="bi bi-truck"></i> Track this purchase</a>
+              <a href="@(Blade.Route("messages.show", new object?[] { l.ListingID, seller.StudentID }))" class="btn-ghost btn-lg-jic"><i class="bi bi-chat-left-text"></i> Chat with the seller</a>
+              <a href="@(Blade.Route("browse"))" class="btn-ghost btn-lg-jic">Continue browsing</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

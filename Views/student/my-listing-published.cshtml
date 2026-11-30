@@ -1,0 +1,85 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic svc = ViewData["svc"];
+}
+ 
+
+@{ ViewData["title"] = "Your listing is live"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (listing.Reference, Blade.Route("my-listings.show", listing)), ("Published", null)) })}
+
+@{
+l = listing;
+svc = l.IsService();
+}
+    <div class="page-body" style="padding-bottom:60px;">
+      <div style="max-width:880px;margin:0 auto;">
+        <div class="panel">
+          <div class="panel-body" style="padding:38px 40px;">
+            <div style="display:flex;gap:20px;align-items:flex-start;">
+              <span style="width:64px;height:64px;border-radius:50%;background:var(--green-050);border:2px solid var(--green);
+                           display:flex;align-items:center;justify-content:center;color:#0A6B3D;font-size:30px;flex:none;">
+                <i class="bi bi-check-lg"></i></span>
+              <div>
+                @if (Php.Truthy(l.WaitingProof)) {<text>
+                <h1 style="font-size:28px;">Your service is saved</h1>
+                <p class="muted" style="margin-top:8px;">The admin checks your proof of experience first. Students browsing
+                   @(l.Category.CategoryName) can see it as soon as it is verified, and you get a notification for every booking request.</p>
+                </text>} else {<text>
+                <h1 style="font-size:28px;">Your listing is live</h1>
+                <p class="muted" style="margin-top:8px;">Students browsing @(l.Category.CategoryName) can see it now. You will get a
+                   notification as soon as someone sends a purchase request.</p>
+                </text>}
+              </div>
+            </div>
+            <div class="panel" style="margin-top:26px;">
+              <div class="panel-head"><h4>@(l.Title)</h4>
+                <span class="pill @(l.StatusPill)">@(l.StatusLabel)</span></div>
+              <div class="panel-body">
+                <div style="display:flex;gap:16px;">
+                  <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:170px;height:114px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                  <div style="flex:1;">
+                    <div class="panel-row" style="padding-top:0;"><span class="muted">Listing reference</span><span class="mono">@(l.Reference)</span></div>
+                    <div class="panel-row"><span class="muted">Price</span><span class="mono">@(Helpers.Sar(l.Price, 2))@((Php.Truthy(svc) ? (" / " + l.UnitLabel) : ""))</span></div>
+                    <div class="panel-row"><span class="muted">Your earnings after commission</span><span class="mono">@(Helpers.Sar(l.Earnings, 2))</span></div>
+                    <div class="panel-row"><span class="muted">Published on</span><span class="mono">@(Php.Format(l.PostedDate, "d F Y, g:i A"))</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            @if (!Php.Truthy(l.WaitingProof)) {<text>
+            <div class="panel" style="margin-top:20px;background:var(--gold-050);border-color:#E3D2C2;">
+              <div class="panel-body" style="display:flex;gap:18px;align-items:center;">
+                <span class="type-icon" style="background:var(--gold);color:#fff;width:48px;height:48px;font-size:21px;margin:0;">
+                  <i class="bi bi-star-fill"></i></span>
+                <div style="flex:1;">
+                  <h4>Feature this listing for SAR 15</h4>
+                  <p class="small-txt" style="margin-top:4px;color:#6E5236;">Featured listings appear at the top of the
+                     search results for 7 days and get about three times more views.</p>
+                </div>
+                <a href="@(Blade.Route("my-listings.feature", l))" class="btn-gold">Feature the listing</a>
+              </div>
+            </div>
+            </text>}
+            <h4 style="margin:28px 0 14px;">What happens next</h4>
+            <div class="stepper-h">
+              <div class="step-h"><span class="step-dot dot-now">1</span>
+                <div><h4>A buyer sends a request</h4><div class="small-txt">You get a notification and 24 hours to reply.</div></div></div>
+              <div class="step-h"><span class="step-dot dot-next">2</span>
+                <div><h4>You accept and meet</h4><div class="small-txt">@((Php.Truthy(svc) ? "The booking is confirmed for the chosen time." : "The listing becomes Reserved until the hand over."))</div></div></div>
+              <div class="step-h"><span class="step-dot dot-next">3</span>
+                <div><h4>You get paid</h4><div class="small-txt">@(Helpers.Sar(l.Earnings, 2)) after the buyer confirms receipt.</div></div></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:28px;">
+              <a href="@(Blade.Route("listings.show", l))" class="btn-jic btn-lg-jic"><i class="bi bi-eye"></i> View the listing</a>
+              <a href="#" class="btn-ghost btn-lg-jic" data-sw-copy="@(Blade.Route("listings.show", l))"><i class="bi bi-share"></i> <span data-sw-copied>Share with my class group</span></a>
+              <a href="@(Blade.Route("listings.create"))" class="btn-ghost btn-lg-jic"><i class="bi bi-plus-lg"></i> Post another listing</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

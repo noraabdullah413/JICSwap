@@ -1,0 +1,102 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic complaints = ViewData["complaints"];
+    dynamic l = ViewData["l"];
+    dynamic listings = ViewData["listings"];
+    dynamic orders = ViewData["orders"];
+    dynamic s = ViewData["s"];
+    dynamic stats = ViewData["stats"];
+    dynamic student = ViewData["student"];
+}
+ 
+
+@{ ViewData["title"] = ("@" + student.Username); }
+@{ ViewData["nav"] = "students"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Admin", Blade.Route("admin.dashboard")), ("Students", Blade.Route("admin.students.index")), (("@" + student.Username), null)) })}
+
+@{
+s = student;
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">02</span><span class="sec-rule"></span></div>
+          <h1>@(s.FullName) <span class="muted" style="font-size:20px;font-weight:500;">@(("@" + s.Username))</span></h1>
+          <p class="muted" style="margin-top:6px;">@(s.Major) · Member since @(Php.Format(s.JoinDate, "d M Y"))</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          @if (((s.AccountStatus == "Active"))) {<text>
+          <button type="button" class="btn-danger-jic" data-sw-open="block@(s.StudentID)"><i class="bi bi-slash-circle"></i> Block the account</button>
+          </text>} else {<text>
+          <form method="POST" action="@(Blade.Route("admin.students.unblock", s))" class="sw-inline" data-sw-confirm="@(("@" + s.Username)) can sign in again. Their listings stay inactive until they activate them." data-sw-confirm-title="Unblock this student?" data-sw-confirm-ok="Unblock" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-unlock">@Html.AntiForgeryToken()<button type="submit" class="btn-jic"><i class="bi bi-unlock"></i> Unblock the account</button></form>
+          </text>}
+        </div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <h3 style="font-size:17px;margin-bottom:14px;">Listings (@(Php.Count(listings)))</h3>
+          <div class="md-table-scroll">
+          <table class="data-table">
+            <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:100px;">Price</th><th style="width:120px;">Status</th><th style="width:90px;">Requests</th></tr></thead>
+            <tbody>
+              @if (Php.Count(listings) > 0) { foreach (dynamic __it1 in Php.Iter(listings)) { l = __it1;<text>
+              <tr>
+                <td class="mono"><a href="@(Blade.Route("admin.listings.show", l))" style="color:var(--navy);">@(l.Reference)</a></td>
+                <td><div style="font-weight:600;font-size:14px;">@(l.Title)</div><div class="small-txt muted">@(l.SubLine) · Posted @(Php.Format(l.PostedDate, "d M Y"))</div></td>
+                <td class="mono">@(Helpers.Sar(l.Price))</td>
+                <td><span class="pill @(l.StatusPill)">@(l.StatusLabel)</span></td>
+                <td class="mono">@(l.OrderItemsCount)</td>
+              </tr>
+              </text>} } else {<text>
+              <tr><td colspan="5" class="muted">No listings.</td></tr>
+              </text>}
+            </tbody>
+          </table>
+          </div>
+          <h3 style="font-size:17px;margin:28px 0 14px;">Latest purchases</h3>
+          <div class="md-table-scroll">
+          <table class="data-table">
+            <thead><tr><th style="width:140px;">Reference</th><th>Listing and buyer</th><th style="width:150px;">Meeting</th>
+              <th style="width:110px;">Amount</th><th style="width:130px;">Payment</th><th style="width:120px;">Status</th><th style="width:90px;">Action</th></tr></thead>
+            <tbody>
+@await Html.IncludeAsync("admin.partials.order-rows", new Dictionary<string, object?> { ["orders"] = Php.Each(orders, ((Php.PhpFn)(__a => { dynamic _o = Php.Arg(__a, 0); return Php.SetRelation(_o, "buyer", s); }))) })
+            </tbody>
+          </table>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Student</h4>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "student", ["value"] = s.AccountStatus }, new Dictionary<string, object?> {  })</div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;align-items:center;">
+                <span class="avatar" style="width:46px;height:46px;font-size:16px;">@(s.Initials)</span>
+                <div><div style="font-weight:600;">@(s.FullName)</div><div class="small-txt muted">@(s.Major)</div></div>
+              </div>
+              <div class="panel-row" style="margin-top:14px;"><span class="muted">College email</span><span class="small-txt">@(s.Email)</span></div>
+              <div class="panel-row"><span class="muted">Phone number</span><span class="mono small-txt">@(Helpers.PhoneDisplay(s.PhoneNumber))</span></div>
+              <div class="panel-row"><span class="muted">Seller rating</span>
+                <span class="rating"><i class="bi bi-star-fill"></i>@((((stats["rating"] != null)) ? Helpers.NumberFormat(stats["rating"], 1) : "-")) <span class="muted">(@(stats["reviews"]) reviews)</span></span></div>
+              <div class="panel-row"><span class="muted">Completed sales</span><span class="mono">@(stats["sales"])</span></div>
+              <div class="panel-row"><span class="muted">Member since</span><span class="mono">@(Php.Format(s.JoinDate, "M Y"))</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Complaints about this student</h4><span class="mono small-txt">@(Php.Count(complaints))</span></div>
+            <div class="panel-body">
+              @if (Php.Count(complaints) > 0) { foreach (dynamic __it1 in Php.Iter(complaints)) { c = __it1;<text>
+              <div class="panel-row"><span><a href="@(Blade.Route("admin.complaints.show", c))" class="mono small-txt" style="color:var(--navy);">@(c.Reference)</a> <span class="small-txt">@(c.Reason)</span></span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "complaint", ["value"] = c.Status }, new Dictionary<string, object?> {  })</div>
+              </text>} } else {<text>
+              <p class="small-txt muted">No complaints.</p>
+              </text>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    @if (((s.AccountStatus == "Active"))) {<text>
+@await Html.IncludeAsync("admin.partials.block-dialog", new Dictionary<string, object?> { ["s"] = s })
+    </text>}
+

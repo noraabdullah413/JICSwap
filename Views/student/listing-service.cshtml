@@ -1,0 +1,101 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic loop = ViewData["loop"];
+    dynamic mine = ViewData["mine"];
+    dynamic para = ViewData["para"];
+    dynamic s = ViewData["s"];
+    dynamic sellerStats = ViewData["sellerStats"];
+    dynamic similar = ViewData["similar"];
+    dynamic stats = ViewData["stats"];
+    dynamic tutoring = ViewData["tutoring"];
+}
+ 
+
+@{ ViewData["title"] = listing.Title; }
+@{ ViewData["nav"] = "services"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("Services", Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service" })), (listing.Category.CategoryName, Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service", ["category"] = new object?[] { listing.CategoryID } })), (listing.Title, null)) })}
+
+@{
+l = listing;
+tutoring = (l.Category.CategoryName == "Tutoring");
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div style="height:260px;background:var(--purple-050);border:1px solid #DCCBFF;border-radius:var(--r-lg);
+                      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#4B2A9B;">
+            <i class="bi @(Helpers.CategoryIcon(l.Category.CategoryName))" style="font-size:52px;"></i>
+            <span class="eyebrow">Student service · @(l.Category.CategoryName)</span>
+          </div>
+          <div class="panel" style="margin-top:26px;">
+            <div class="panel-head"><h4><i class="bi bi-patch-check-fill" style="color:var(--purple);"></i> Proof of experience</h4>
+              @if (Php.Truthy(l.ProofVerifiedAt)) {<text><span class="pill" style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;">Verified by the admin</span></text>} else {<text><span class="pill pill-pending">Waiting for proof check</span></text>}</div>
+            <div class="panel-body">
+              <div style="display:flex;gap:16px;align-items:center;">
+                <a href="@(l.ProofUrl)" target="_blank" rel="noopener"><img src="@(l.ProofUrl)" alt="Proof of experience" style="width:150px;height:98px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);"></a>
+                <div>
+                  <h4>@((Php.Truthy(tutoring) ? "Course grade" : "Work samples"))</h4>
+                  <p class="small-txt muted" style="margin-top:4px;">@((Php.Truthy(tutoring) ? "Transcript extract" : "Work samples")) uploaded on @(Php.Format(l.PostedDate, "d M Y"))@if (Php.Truthy(l.ProofVerifiedAt)) {<text> ·
+                     Reviewed by the platform admin on @(Php.Format(l.ProofVerifiedAt, "d M Y"))</text>}</p>
+                  <p class="small-txt" style="margin-top:8px;">Every service provider must upload a proof of experience
+                     before the service appears in the marketplace: a course grade for tutoring, or samples of previous
+                     work for any other service.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>What the session covers</h4></div>
+            <div class="panel-body">
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(Php.PregSplit("/\\R{2,}/", Php.Trim(l.Description))))) { para = __it1.Value; loop = __it1;<text>
+              <p style="font-size:14.5px;@((Php.Truthy(loop.First) ? "" : "margin-top:12px;"))">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(para))))</p>
+              </text>}
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Service details</h4></div>
+            <div class="panel-body"><table class="spec-table"><tr><td>Category</td><td style='font-weight:500;'>@(l.Category.CategoryName)</td></tr><tr><td>Listing type</td><td style='font-weight:500;'>Service</td></tr><tr><td>Availability</td><td style='font-weight:500;'>@(l.Availability)</td></tr><tr><td>Delivered at</td><td style='font-weight:500;'>@(l.DeliveredAt)</td></tr><tr><td>Posted on</td><td style='font-weight:500;'>@(Php.Format(l.PostedDate, "d F Y"))</td></tr><tr><td>Listing reference</td><td style='font-weight:500;'>@(l.Reference)</td></tr></table></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-body">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+                <span class="pill @(l.StatusPill)">@(l.StatusLabel)</span>
+                <span class="pill" style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;">Service</span>
+                @if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat" style="position:static;">Featured</span></text>}
+              </div>
+              <h2 style="font-size:23px;line-height:1.3;">@(l.Title)</h2>
+              <div class="small-txt muted" style="margin-top:8px;">@(l.Category.CategoryName) · @(sellerStats["sales"]) completed @((((sellerStats["sales"] == 1)) ? "booking" : "bookings"))</div>
+              <div class="price-big" style="margin-top:18px;">@(Helpers.Sar(l.Price)) <span class="muted" style="font-size:16px;font-family:'IBM Plex Sans';">/ @(l.UnitLabel)</span></div>
+              @await Html.IncludeAsync("student.partials.detail-actions", new Dictionary<string, object?> { ["buyLabel"] = "Book this service", ["buyIcon"] = "bi-calendar-check" })
+              <div class="panel-row" style="margin-top:16px;"><span class="muted">Availability</span>
+                <span class="small-txt" style="text-align:right;">@(l.Availability)</span></div>
+              <div class="panel-row"><span class="muted">Payment</span><span class="small-txt">Wallet · Apple Pay · Transfer · Cash</span></div>
+            </div>
+          </div>
+
+@await Html.IncludeAsync("student.partials.seller-panel", new Dictionary<string, object?> { ["heading"] = "Service provider", ["countLabel"] = "Sessions delivered" })
+
+@await Html.IncludeAsync("student.partials.safe-rules")
+          @if (!Php.Truthy(mine)) {<text>
+          <div style="margin-top:20px;display:flex;justify-content:center;">
+            <a href="@(Blade.Route("complaints.create", new Dictionary<string, object?> { ["listing"] = l.ListingID }))" class="small-txt" style="color:var(--error);text-decoration:none;"><i class="bi bi-flag"></i> Submit a complaint about this service</a>
+          </div>
+          </text>}
+        </div>
+      </div>
+      @if (Php.Truthy(Php.Count(similar))) {<text>
+      <h3 style="margin:38px 0 16px;">Other student services</h3>
+      <div class="results-grid">
+        @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(similar))) { s = __it1.Value; loop = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = s, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[s.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+      </text>}
+    </div>
+

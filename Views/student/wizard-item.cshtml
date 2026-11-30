@@ -1,0 +1,91 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic bit = ViewData["bit"];
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic d = ViewData["d"];
+    dynamic filled = ViewData["filled"];
+    dynamic n = ViewData["n"];
+    dynamic p = ViewData["p"];
+    dynamic points = ViewData["points"];
+    dynamic ranges = ViewData["ranges"];
+    dynamic ready = ViewData["ready"];
+    dynamic v = ViewData["v"];
+    dynamic val = ViewData["val"];
+}
+ 
+
+@{ ViewData["title"] = "Sell an item"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (((!Php.Truthy(d["edit_id"]) ? "Post a listing" : "Edit listing")), Blade.Route("listings.create")), ("Item details", null)) })}
+@{
+n = Php.Count(Blade.ErrorKeys());
+v = ((Php.PhpFn)(__a => { dynamic _k = Php.Arg(__a, 0); dynamic _def = Php.Arg(__a, 1, ""); return Blade.Old(_k, Php.Coalesce((Func<object?>)(() => d[_k]), _def)); }));
+points = Php.ArrayMap("intval", Php.ToArray(Blade.Old("meeting_points", Php.Coalesce((Func<object?>)(() => d["meeting_points"]), new PhpArray()))));
+filled = (!!Php.Truthy(d["Title"]) || Php.Truthy(Blade.Old("Title")));
+ready = (!!Php.Truthy(d["details_ok"]) && !Php.Truthy(n));
+}
+@section summary_buttons {
+            <button type="submit" form="itemForm" data-sw-continue class="@((Php.Truthy(ready) ? "btn-jic" : "btn-ghost btn-disabled")) btn-block btn-lg-jic" style="margin-top:16px;">Continue to photos</button>
+            <button type="submit" form="itemForm" formaction="@(Blade.Route("listings.create.draft"))" formnovalidate class="btn-ghost btn-block" style="margin-top:10px;">Save as draft</button>
+}
+
+    <div class="page-body">
+      <div class="page-head"><div>
+        <div class="sec-index"><span class="sec-num">@((Php.Truthy(n) ? "08" : ((Php.Truthy(filled) ? "05" : "04"))))</span><span class="sec-rule"></span></div>
+        <h1>@((!Php.Truthy(d["edit_id"]) ? "Sell an item" : "Edit your item"))</h1></div></div>
+@await Html.IncludeAsync("student.partials.wizard", new Dictionary<string, object?> { ["step"] = 2 })
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <form id="itemForm" method="POST" action="@(Blade.Route("listings.create.item.store"))" data-sw-summary="item">
+        @Html.AntiForgeryToken()
+      @if (Php.Truthy(n)) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">This listing could not be saved.</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected before you can continue.</div></div>
+      </div>
+      </text>}
+      <div class="panel">
+        <div class="panel-head"><h4>Item details</h4><span class="small-txt muted">Step 2 of 4</span></div>
+        <div class="panel-body">
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Title", ["label"] = "Listing title", ["value"] = v("Title"), ["help"] = "Write what you are selling, the model and the size." }, new Dictionary<string, object?> { ["placeholder"] = "For example: Study Desk with Drawers - Dorm Size", ["required"] = true, ["minlength"] = "10", ["maxlength"] = "100" })
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "CategoryID", ["label"] = "Category" }, new Dictionary<string, object?> {  }, @<text>
+              <select id="CategoryID" name="CategoryID" required class="input-jic @if (Blade.HasError("CategoryID")) {<text> input-error </text>}" data-sw-ranges='@Html.Raw(Php.JsonEncode(ranges))'>
+                <option value="">Choose a category</option>
+                @foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text><option value="@(c.CategoryID)" @(((Php.ToStr(v("CategoryID")) == Php.ToStr(c.CategoryID))) ? "selected" : "")>@(c.CategoryName)</option></text>}
+              </select>
+            </text>)
+            <div class="field">
+              <label class="form-label-jic" for="Price">Price (SAR)</label>
+              <input id="Price" name="Price" class="input-jic @if (Blade.HasError("Price")) {<text> input-error </text>}" type="number" inputmode="decimal" min="1" max="20000" step="0.01" required placeholder="0.00" value="@(v("Price"))">
+              @if (Blade.HasError("Price")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("Price"))</div></text>}
+              <div class="help-txt" data-sw-range-out @if (!Php.Truthy(Php.Coalesce((Func<object?>)(() => ranges[v("CategoryID")]), null))) {<text> hidden </text>}>@(Php.Coalesce((Func<object?>)(() => ranges[v("CategoryID")]), ""))</div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="form-label-jic">Condition</label>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">@foreach (dynamic __it1 in Php.AsKeyed(Php.Config("swap.conditions"))) { val = __it1.Key; c = __it1.Value;<text>@await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "ItemCondition", ["value"] = val, ["title"] = c["label"], ["sub"] = c["hint"], ["cardStyle"] = "padding:13px 15px;", ["titleSize"] = "14px", ["checked"] = (v("ItemCondition") == val) }, new Dictionary<string, object?> { ["data-label"] = c["label"] })</text>}</div>
+            @if (Blade.HasError("ItemCondition")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("ItemCondition"))</div></text>}
+          </div>
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Description", ["label"] = "Description", ["fieldStyle"] = "margin-bottom:0;", ["help"] = "Mention any defect. Hiding a defect is a reason for a complaint and a return." }, new Dictionary<string, object?> {  }, @<text>
+            <textarea id="Description" name="Description" required minlength="20" maxlength="1500" class="input-jic @if (Blade.HasError("Description")) {<text> input-error </text>}" rows="5" placeholder="Describe the condition, how long you used it, what is included…">@(v("Description"))</textarea>
+          </text>)
+        </div>
+      </div>
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-head"><h4>Where you can meet buyers</h4><span class="small-txt muted">Approved campus points</span></div>
+        <div class="panel-body">
+          @foreach (dynamic __it1 in Php.AsKeyed(Php.Config("swap.meeting_points"))) { bit = __it1.Key; p = __it1.Value;<text>
+          @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "meeting_points[]", ["value"] = bit, ["checked"] = Php.InArray(bit, points, true), ["count"] = p["hours"] }, new Dictionary<string, object?> {  }, @<text>@(p["name"])</text>)
+          </text>}
+          @if (Blade.HasError("meeting_points")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("meeting_points"))</div></text>}
+        </div>
+      </div></form>
+        <div>
+@await Html.IncludeAsync("student.partials.item-summary", new Dictionary<string, object?> { ["d"] = d, ["showCover"] = false })
+        </div>
+      </div>
+    </div>
+

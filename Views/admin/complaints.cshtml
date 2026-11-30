@@ -1,0 +1,61 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic complaints = ViewData["complaints"];
+    dynamic counts = ViewData["counts"];
+    dynamic status = ViewData["status"];
+    dynamic t = ViewData["t"];
+}
+ 
+
+@{ ViewData["title"] = "Complaints"; }
+@{ ViewData["nav"] = "complaints"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Complaints"] = null } })}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">05</span><span class="sec-rule"></span></div>
+          <h1>Complaints</h1>
+          <p class="muted" style="margin-top:6px;">Complaints about listings, services and students. Take an action and resolve or dismiss each one.</p>
+        </div>
+      </div>
+      @if (((counts["open"] > 0))) {<text>
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-clock-history"></i>
+        <div><strong style="color:var(--amber);">@((((counts["open"] == 1)) ? "One complaint is" : (Helpers.NumberWords(counts["open"]) + " complaints are"))) open.</strong>
+          <div class="small-txt" style="color:var(--amber);">Set a complaint to Under Review when you start checking it, then resolve or dismiss it with the action taken.</div></div>
+      </div>
+      </text>}
+      <div class="tabs">
+        <a href="@(Blade.Route("admin.complaints.index"))" class="tab @((((status == "open")) ? "active" : ""))">Open <span class="mono">@(counts["open"])</span></a>
+        @foreach (dynamic __it1 in Php.Iter(JicSwap.Controllers.Admin.ComplaintController.TABS)) { t = __it1;<text>
+        <a href="@(Blade.Route("admin.complaints.index", new Dictionary<string, object?> { ["status"] = t }))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(Php.Coalesce((Func<object?>)(() => counts[t]), 0))</span></a>
+        </text>}
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>About</th><th style="width:100px;">Type</th><th style="width:200px;">Reason</th>
+          <th style="width:130px;">Reported by</th><th style="width:110px;">Date</th><th style="width:130px;">Status</th><th style="width:100px;">Action</th></tr></thead>
+        <tbody>
+          @if (Php.Count(complaints) > 0) { foreach (dynamic __it1 in Php.Iter(complaints)) { c = __it1;<text>
+          <tr>
+            <td class="mono">@(c.Reference)</td>
+            <td>@if (Php.Truthy(c.Listing)) {<text><div style="font-weight:600;font-size:14px;">@(c.Listing.Title)</div><div class="small-txt muted">@(c.Listing.Reference) · seller @(("@" + c.Student.Username))</div></text>} else {<text><div style="font-weight:600;font-size:14px;">@(c.Student.FullName)</div><div class="small-txt muted">@(("@" + c.Student.Username))</div></text>}</td>
+            <td class="small-txt">@(c.ReportType)</td>
+            <td class="small-txt">@(c.Reason)</td>
+            <td class="small-txt">@(("@" + c.Reporter.Username))</td>
+            <td class="mono small-txt">@(Php.Format(c.ReportDate, "d M Y"))</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "complaint", ["value"] = c.Status }, new Dictionary<string, object?> {  })</td>
+            <td><a href="@(Blade.Route("admin.complaints.show", c))" style="color:var(--navy);font-weight:600;font-size:13.5px;">@((Php.InArray(c.Status, new object?[] { "Pending", "Under Review" }, true) ? "Review" : "View"))</a></td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="8" class="muted">No complaints here.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (complaints.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = complaints, ["noun"] = "complaints", ["top"] = "22px" })</text>}
+    </div>
+

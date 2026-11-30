@@ -1,0 +1,77 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic n = ViewData["n"];
+    dynamic order = ViewData["order"];
+}
+ 
+
+@{ ViewData["title"] = "Request a return"; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My purchases", Blade.Route("purchases.index")), (order.Reference, Blade.Route("purchases.show", order)), ("Return", null)) })}
+
+@{
+n = Php.Count(Blade.ErrorKeys());
+}
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">14</span><span class="sec-rule"></span></div>
+          <h1>Request a return</h1>
+          <p class="muted" style="margin-top:6px;">Explain what is wrong and add a photo. The admin reviews the request and
+             decides on the refund.</p>
+        </div>
+      </div>
+      @if (Php.Truthy(n)) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">Your return request could not be sent.</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected. @((((n == 1)) ? "It is" : "They are")) marked below.</div></div>
+      </div>
+      </text>}
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-clock-history"></i>
+        <div class="small-txt">Return window closes <strong class="mono">@(Php.Format(order.ReturnDeadline, "d M Y, g:i A"))</strong> - 3 days after the purchase was completed.</div>
+      </div>
+      <form method="POST" action="@(Blade.Route("purchases.return.store", order))" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>1. Reason</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body">
+              <textarea name="Reason" rows="5" required minlength="15" maxlength="500" aria-label="Reason" class="input-jic @if (Blade.HasError("Reason")) {<text> input-error </text>}" placeholder="For example: one lens is scratched although the listing said unused.">@(Blade.Old("Reason"))</textarea>
+              @if (Blade.HasError("Reason")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("Reason"))</div></text>}
+              <div class="help-txt">At least 15 characters. Describe the problem and when you noticed it.</div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>2. Evidence photo</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body">
+              <label class="upload-zone @((Blade.HasError("evidence") ? "err" : ""))">
+                <div class="empty-icon" style="width:62px;height:62px;font-size:25px;margin-bottom:16px;"><i class="bi bi-camera"></i></div>
+                <h4>Drag a photo here, or choose it from your device</h4>
+                <p class="small-txt muted" style="margin:8px auto 18px;max-width:430px;">JPG or PNG, up to 5 MB. Show the problem clearly.</p>
+                <span class="btn-jic"><i class="bi bi-upload"></i> Choose a photo</span>
+                <input class="sw-file" type="file" name="evidence" accept="image/jpeg,image/png" required data-sw-maxkb="5120" data-sw-error="evidenceTooBig">
+                <div class="small-txt" data-sw-chosen style="margin-top:12px;"></div>
+              </label>
+              @if (Blade.HasError("evidence")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("evidence"))</div></text>}
+              <div class="err-txt" id="evidenceTooBig" hidden><i class="bi bi-exclamation-circle-fill"></i> This file is larger than the 5 MB limit.</div>
+            </div>
+          </div>
+        </div>
+        <div>
+@await Html.IncludeAsync("student.partials.order-summary", new Dictionary<string, object?> { ["mt"] = "0" })
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-body">
+              <button type="submit" class="btn-jic btn-block btn-lg-jic"><i class="bi bi-arrow-counterclockwise"></i> Send the return request</button>
+              <p class="small-txt muted" style="margin-top:12px;">If the admin approves the return, the refund amount is paid back
+                 to your payment method. One return request is allowed per purchase.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      </form>
+    </div>
+

@@ -1,0 +1,76 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic counts = ViewData["counts"];
+    dynamic empty = ViewData["empty"];
+    dynamic l = ViewData["l"];
+    dynamic orders = ViewData["orders"];
+    dynamic popular = ViewData["popular"];
+    dynamic stats = ViewData["stats"];
+    dynamic status = ViewData["status"];
+    dynamic t = ViewData["t"];
+}
+ 
+
+@{ ViewData["title"] = "My purchases"; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My purchases"] = null } })}
+
+@{
+empty = (counts["All"] == 0);
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">@((Php.Truthy(empty) ? "15" : "13"))</span><span class="sec-rule"></span></div>
+          <h1>My purchases</h1>
+          @if (!Php.Truthy(empty)) {<text><p class="muted" style="margin-top:6px;">Every item and service you bought through JIC Swap.</p></text>}
+        </div>
+        @if (!Php.Truthy(empty)) {<text><a href="@(Blade.Route("purchases.print"))" target="_blank" class="btn-ghost"><i class="bi bi-download"></i> Export as PDF</a></text>}
+      </div>
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.Iter(JicSwap.Controllers.PurchaseController.TABS)) { t = __it1;<text>
+        <a href="@(Blade.Route("purchases.index", (((t == "All")) ? new PhpArray() : new Dictionary<string, object?> { ["status"] = t })))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(Php.Coalesce((Func<object?>)(() => counts[t]), 0))</span></a>
+        </text>}
+      </div>
+      @if (Php.Truthy(empty)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-bag"></i></div>
+        <h3>You have not bought anything yet</h3>
+        <p class="muted" style="margin:10px auto 24px;max-width:540px;">When you buy an item or book a service, it
+           appears here with its status, payment reference and meeting point, so you can follow it until the hand over.</p>
+        <div style="display:flex;gap:12px;justify-content:center;">
+          <a href="@(Blade.Route("browse"))" class="btn-jic btn-lg-jic"><i class="bi bi-grid"></i> Browse listings</a>
+          <a href="@(Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service" }))" class="btn-ghost btn-lg-jic"><i class="bi bi-easel"></i> Browse student services</a>
+        </div>
+      </div>
+      @if (Php.Truthy(Php.Count(popular))) {<text>
+      <h3 style="margin:38px 0 16px;">Popular with students in your department</h3>
+      <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(popular)) { l = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+      </text>}
+      </text>} else if (Php.IsEmpty(orders)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-bag"></i></div>
+        <h3>No @(Php.ToLower(status)) purchases</h3>
+        <p class="muted" style="margin:10px auto 0;max-width:540px;">Purchases with this status appear here.</p>
+      </div>
+      </text>} else {<text>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:120px;">Seller</th>
+          <th style="width:110px;">Date</th><th style="width:110px;">Amount</th><th style="width:130px;">Payment</th>
+          <th style="width:130px;">Status</th><th style="width:120px;">Action</th></tr></thead>
+        <tbody>
+@await Html.IncludeAsync("student.partials.purchase-rows", new Dictionary<string, object?> { ["orders"] = orders })
+        </tbody>
+      </table>
+      </div>
+@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = orders, ["noun"] = "purchases", ["top"] = "22px" })
+      </text>}
+    </div>
+

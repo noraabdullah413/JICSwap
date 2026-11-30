@@ -1,0 +1,16 @@
+ 
+@{
+    dynamic attributes = ViewData["attributes"];
+    dynamic checked_ = ViewData["checked"] ?? false;
+    dynamic count = ViewData["count"];
+    dynamic name = ViewData["name"];
+    dynamic slot = ViewData["slot"];
+    dynamic type = ViewData["type"] ?? "checkbox";
+    dynamic value = ViewData["value"] ?? "1";
+}
+ 
+
+<label class="check-row">
+  <input class="sw-input" type="@(type)" name="@(name)" value="@(value)" @(Php.Truthy(checked_) ? "checked" : "") @(attributes)>
+  <span class="@((((type == "radio")) ? "radio" : "cbox"))">@if (((type != "radio"))) {<text><i class="bi bi-check"></i></text>}</span>@(slot)@if (((count != null))) {<text><span class="count">@(count)</span></text>}
+</label>

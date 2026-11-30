@@ -1,0 +1,115 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic complaint = ViewData["complaint"];
+    dynamic m = ViewData["m"];
+    dynamic messages = ViewData["messages"];
+    dynamic n = ViewData["n"];
+    dynamic open = ViewData["open"];
+    dynamic previous = ViewData["previous"];
+    dynamic st = ViewData["st"];
+    dynamic sub = ViewData["sub"];
+}
+ 
+
+@{ ViewData["title"] = complaint.Reference; }
+@{ ViewData["nav"] = "complaints"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Admin", Blade.Route("admin.dashboard")), ("Complaints", Blade.Route("admin.complaints.index")), (complaint.Reference, null)) })}
+
+@{
+c = complaint;
+open = Php.InArray(c.Status, new object?[] { "Pending", "Under Review" }, true);
+n = Php.Count(Blade.ErrorKeys());
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">05</span><span class="sec-rule"></span></div>
+          <h1>Complaint <span class="mono" style="font-size:28px;">@(c.Reference)</span></h1>
+          <p class="muted" style="margin-top:6px;">@(c.ReportType) · @(c.Reason) · reported @(Php.Format(c.ReportDate, "d M Y, g:i A"))</p>
+        </div>
+        @await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "complaint", ["value"] = c.Status }, new Dictionary<string, object?> { ["style"] = "font-size:13px;padding:8px 14px;" })
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Complaint</h4><span class="ref">@(Php.Format(c.ReportDate, "d M Y, g:i A"))</span></div>
+            <div class="panel-body">
+              @if (Php.Truthy(c.Listing)) {<text>
+              <div style="display:flex;gap:16px;margin-bottom:18px;">
+                <img src="@(c.Listing.CoverUrl)" alt="@(c.Listing.Title)" style="width:150px;height:100px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                <div style="flex:1;">
+                  <h4><a href="@(Blade.Route("admin.listings.show", c.Listing))" style="color:inherit;text-decoration:none;">@(c.Listing.Title)</a></h4>
+                  <div class="small-txt muted" style="margin-top:4px;">@(c.Listing.SubLine) · <span class="mono">@(c.Listing.Reference)</span></div>
+                  <div style="margin-top:8px;"><span class="pill @(c.Listing.StatusPill)">@(c.Listing.StatusLabel)</span></div>
+                </div>
+              </div>
+              </text>}
+              <div class="panel-row"><span class="muted">Reason</span><span>@(c.Reason)</span></div>
+              <div class="panel-row"><span class="muted">Type</span><span>@(c.ReportType)</span></div>
+              @if (Php.Truthy(c.Admin)) {<text><div class="panel-row"><span class="muted">Handled by</span><span>@(c.Admin.FullName)</span></div></text>}
+              @if (Php.Truthy(c.ActionTaken)) {<text><div class="panel-row"><span class="muted">Action taken</span><span style="text-align:right;max-width:60%;">@(c.ActionTaken)</span></div></text>}
+              <div class="bubble bubble-in" style="max-width:100%;margin:16px 0 0;">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(c.Description))))
+                <span class="bubble-time">@(("@" + c.Reporter.Username)) · @(Php.Format(c.ReportDate, "d M, g:i A"))</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Messages between the two students</h4><span class="small-txt muted">@(Php.Count(messages)) messages</span></div>
+            <div class="chat-thread" style="min-height:0;">
+              @if (Php.Count(messages) > 0) { foreach (dynamic __it1 in Php.Iter(messages)) { m = __it1;<text>
+              <div class="bubble @((((m.SenderID == c.ReporterID)) ? "bubble-in" : "bubble-out"))">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(m.Content))))
+                <span class="bubble-time">@(("@" + m.Sender.Username)) · @(Php.Format(m.SentDate, "d M · g:i A"))@if (((!Php.Truthy(c.ListingID) && Php.Truthy(m.Listing)))) {<text> · @(m.Listing.Reference)</text>}</span></div>
+              </text>} } else {<text>
+              <p class="small-txt muted">No messages between these students@((Php.Truthy(c.ListingID) ? " about this listing" : "")).</p>
+              </text>}
+            </div>
+          </div>
+        </div>
+        <div>
+          <form class="panel" method="POST" action="@(Blade.Route("admin.complaints.update", c))" data-sw-confirm="The status and the action taken are saved and the reporter is informed." data-sw-confirm-title="Save this decision?" data-sw-confirm-ok="Save the decision" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-clipboard-check">
+            @Html.AntiForgeryToken() <input type="hidden" name="_method" value="PUT" />
+            <div class="panel-head"><h4>Your decision</h4></div>
+            <div class="panel-body">
+              @if (Php.Truthy(n)) {<text>
+              <div class="alert-jic alert-err" style="margin-bottom:20px;">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <div><strong style="color:var(--error);">The complaint could not be updated.</strong>
+                  <div class="small-txt" style="color:#7A2018;">Correct the fields marked below.</div></div>
+              </div>
+              </text>}
+              <div class="field">
+                <label class="form-label-jic">Status</label>
+                <div style="display:grid;gap:10px;">
+                  @foreach (dynamic __it1 in Php.AsKeyed(new Dictionary<string, object?> { ["Under Review"] = "Checking the listing and the chat", ["Resolved"] = "A rule was broken and an action was taken", ["Dismissed"] = "No rule was broken" })) { st = __it1.Key; sub = __it1.Value;<text>
+                  @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "Status", ["value"] = st, ["title"] = st, ["sub"] = sub, ["cardStyle"] = "padding:12px 15px;", ["titleSize"] = "14px", ["checked"] = (Blade.Old("Status", c.Status) == st) }, new Dictionary<string, object?> {  })
+                  </text>}
+                </div>
+                @if (Blade.HasError("Status")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("Status"))</div></text>}
+              </div>
+              @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "ActionTaken", ["label"] = "Action taken", ["help"] = "Required to resolve or dismiss. The reporter sees this text." }, new Dictionary<string, object?> {  }, @<text>
+                <textarea id="ActionTaken" name="ActionTaken" rows="3" maxlength="300" class="input-jic @if (Blade.HasError("ActionTaken")) {<text> input-error </text>}" placeholder="For example: written warning sent to the student.">@(Blade.Old("ActionTaken", c.ActionTaken))</textarea>
+              </text>)
+              @if (((Php.Truthy(c.Listing) && ((c.Listing.Status != "Inactive"))))) {<text>
+              @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "remove_listing", ["checked"] = Php.Truthy(Blade.Old("remove_listing")) }, new Dictionary<string, object?> {  }, @<text>Also remove the listing (when resolved)</text>)
+              </text>}
+              @if (((c.Student.AccountStatus == "Active"))) {<text>
+              @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "block_student", ["checked"] = Php.Truthy(Blade.Old("block_student")) }, new Dictionary<string, object?> {  }, @<text>Also block @(("@" + c.Student.Username)) (when resolved)</text>)
+              </text>}
+              <button type="submit" class="btn-jic btn-block btn-lg-jic" style="margin-top:16px;">Save the decision</button>
+            </div>
+          </form>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Students</h4></div>
+            <div class="panel-body">
+              <div class="panel-row" style="padding-top:0;"><span class="muted">Reported by</span><a href="@(Blade.Route("admin.students.show", c.Reporter))" style="color:var(--navy);">@(c.Reporter.FullName) · @(("@" + c.Reporter.Username))</a></div>
+              <div class="panel-row"><span class="muted">About</span><a href="@(Blade.Route("admin.students.show", c.Student))" style="color:var(--navy);">@(c.Student.FullName) · @(("@" + c.Student.Username))</a></div>
+              <div class="panel-row"><span class="muted">Account</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "student", ["value"] = c.Student.AccountStatus }, new Dictionary<string, object?> {  })</div>
+              <div class="panel-row"><span class="muted">Other complaints</span><span class="mono">@(previous)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

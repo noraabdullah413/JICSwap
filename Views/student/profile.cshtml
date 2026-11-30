@@ -1,0 +1,118 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic ac = ViewData["ac"];
+    dynamic label = ViewData["label"];
+    dynamic m = ViewData["m"];
+    dynamic me = ViewData["me"];
+    dynamic n = ViewData["n"];
+    dynamic name = ViewData["name"];
+    dynamic pw = ViewData["pw"];
+    dynamic reviews = ViewData["reviews"];
+    dynamic stats = ViewData["stats"];
+    dynamic tiles = ViewData["tiles"];
+}
+ 
+
+@{ ViewData["title"] = "My profile"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My profile"] = null } })}
+@{
+n = Php.Count(Blade.ErrorKeys());
+pw = Blade;
+}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>My profile</h1>
+          <p class="muted" style="margin-top:6px;">@(("@" + me.Username)) · Member since @(Php.Format(me.JoinDate, "d F Y")) · Account status: @(me.AccountStatus)</p>
+        </div>
+        <a href="@(Blade.Route("profile.public", me.Username))" class="btn-ghost"><i class="bi bi-eye"></i> See my public profile</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:26px;">
+        <div class="stat-tile"><div class="stat-num">@(tiles["active"])</div><div class="small-txt muted">Active listings</div></div>
+        <div class="stat-tile"><div class="stat-num">@(tiles["sales"])</div><div class="small-txt muted">Completed sales</div></div>
+        <div class="stat-tile"><div class="stat-num">@(tiles["purchases"])</div><div class="small-txt muted">Completed purchases</div></div>
+        <div class="stat-tile"><div class="stat-num">@((((tiles["rating"] != null)) ? (Helpers.NumberFormat(tiles["rating"], 1) + " ★") : "-"))</div><div class="small-txt muted">Seller rating (@(stats["reviews"]) @((((stats["reviews"] == 1)) ? "review" : "reviews")))</div></div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <form class="panel" method="POST" action="@(Blade.Route("profile.update"))" enctype="multipart/form-data">
+            @Html.AntiForgeryToken() <input type="hidden" name="_method" value="PUT" />
+            <div class="panel-head"><h4>Your details</h4><span class="small-txt muted">Only your username, first name and major are shown to other students</span></div>
+            <div class="panel-body">
+              @if (Php.Truthy(n)) {<text>
+              <div class="alert-jic alert-err" style="margin-bottom:24px;">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <div><strong style="color:var(--error);">Your profile could not be saved.</strong>
+                  <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected. @((((n == 1)) ? "It is" : "They are")) marked below.</div></div>
+              </div>
+              </text>}
+              <div style="display:flex;gap:16px;align-items:center;margin-bottom:22px;">
+                @if (Php.Truthy(me.AvatarUrl)) {<text><img src="@(me.AvatarUrl)" alt="@(me.ShortName)" class="avatar" style="width:64px;height:64px;object-fit:cover;"></text>} else {<text><span class="avatar" style="width:64px;height:64px;font-size:22px;">@(me.Initials)</span></text>}
+                <div style="flex:1;">
+                  <label class="form-label-jic" for="ProfileImage">Profile picture</label>
+                  <input id="ProfileImage" name="ProfileImage" type="file" accept="image/jpeg,image/png" class="input-jic @if (Blade.HasError("ProfileImage")) {<text> input-error </text>}" style="padding:8px 12px;">
+                  @if (Blade.HasError("ProfileImage")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("ProfileImage"))</div></text>}
+                  <div class="help-txt">JPG or PNG, up to 2 MB.@if (Php.Truthy(me.ProfileImage)) {<text> <label style="margin-left:8px;cursor:pointer;"><input type="checkbox" name="remove_photo" value="1"> Remove the photo</label></text>}</div>
+                </div>
+              </div>
+              <div class="form-row-2" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "FirstName", ["label"] = "First name", ["value"] = me.FirstName }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "50" })
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "LastName", ["label"] = "Last name", ["value"] = me.LastName }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "50" })
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Username", ["label"] = "Username", ["value"] = me.Username, ["help"] = "3–20 characters: lowercase letters, numbers, dots and underscores only." }, new Dictionary<string, object?> { ["required"] = true, ["minlength"] = "3", ["maxlength"] = "20", ["pattern"] = "^[a-z0-9._]{3,20}$" })
+                <div class="field">
+                  <label class="form-label-jic">College email</label>
+                  <input class="input-jic" type="email" value="@(me.Email)" disabled>
+                  <div class="help-txt">The college email cannot be changed.</div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "PhoneNumber", ["label"] = "Phone number", ["type"] = "tel", ["value"] = Helpers.PhoneDisplay(me.PhoneNumber), ["help"] = "Never shown to other students." }, new Dictionary<string, object?> { ["required"] = true, ["inputmode"] = "tel", ["maxlength"] = "16", ["pattern"] = "^(05|9665)([ \\-]?[0-9]){8}$", ["placeholder"] = "05X XXX XXXX" })
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Major", ["label"] = "Major" }, new Dictionary<string, object?> {  }, @<text>
+                  <select id="Major" name="Major" required class="input-jic @if (Blade.HasError("Major")) {<text> input-error </text>}">
+                    @foreach (dynamic __it1 in Php.Iter(Php.Config("swap.majors"))) { m = __it1;<text><option value="@(m)" @(((Helpers.NoDash(Blade.Old("Major", me.Major)) == m)) ? "selected" : "")>@(m)</option></text>}
+                  </select>
+                </text>)
+              </div>
+              <button type="submit" class="btn-jic btn-lg-jic">Save my details</button>
+            </div>
+          </form>
+@await Html.IncludeAsync("student.partials.reviews", new Dictionary<string, object?> { ["reviews"] = reviews, ["stats"] = stats, ["title"] = "Reviews of your sales" })
+        </div>
+        <div>
+          <form class="panel" method="POST" action="@(Blade.Route("profile.password"))">
+            @Html.AntiForgeryToken() <input type="hidden" name="_method" value="PUT" />
+            <div class="panel-head"><h4>Change password</h4></div>
+            <div class="panel-body">
+              @if (Php.Any(pw)) {<text>
+              <div class="alert-jic alert-err" style="margin-bottom:20px;">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+                <div><strong style="color:var(--error);">Your password was not changed.</strong>
+                  <div class="small-txt" style="color:#7A2018;">Correct the fields marked below.</div></div>
+              </div>
+              </text>}
+              @foreach (dynamic __it1 in Php.Iter(new object?[] { new object?[] { "current_password", "Current password", "current-password" }, new object?[] { "Password", "New password", "new-password" }, new object?[] { "Password_confirmation", "Confirm new password", "new-password" } })) { name = __it1[0]; label = __it1[1]; ac = __it1[2];<text>
+              <div class="field">
+                <label class="form-label-jic" for="@(name)">@(label)</label>
+                <input id="@(name)" name="@(name)" type="password" required maxlength="64" autocomplete="@(ac)" @if (((name != "current_password"))) {<text> minlength="8" </text>}
+                       @if (((name == "Password"))) {<text> pattern="^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,64}$" </text>} class="input-jic @((Php.Has(pw, name) ? "input-error" : ""))">
+                @if (Php.Has(pw, name)) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Php.First(pw, name))</div></text>}
+                @if (((name == "Password"))) {<text><div class="help-txt">At least 8 characters.</div></text>}
+              </div>
+              </text>}
+              <button type="submit" class="btn-ghost btn-block">Change the password</button>
+            </div>
+          </form>
+          <div class="alert-jic alert-info" style="margin-top:20px;">
+            <i class="bi bi-shield-check"></i>
+            <div class="small-txt">Your email and phone number are never shown to other students. Sessions close automatically after 15 minutes of inactivity.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+

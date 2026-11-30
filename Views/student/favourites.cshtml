@@ -1,0 +1,62 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic f = ViewData["f"];
+    dynamic favs = ViewData["favs"];
+    dynamic l = ViewData["l"];
+    dynamic popular = ViewData["popular"];
+    dynamic stats = ViewData["stats"];
+}
+ 
+
+@{ ViewData["title"] = "My favourites"; }
+@{ ViewData["nav"] = "browse"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["Browse"] = Blade.Route("browse"), ["My favourites"] = null } })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>My favourites</h1>
+          <p class="muted" style="margin-top:6px;">Listings you saved to look at again. Press the heart to remove one.</p>
+        </div>
+        <a href="@(Blade.Route("browse"))" class="btn-ghost"><i class="bi bi-grid"></i> Browse listings</a>
+      </div>
+      @if (Php.IsEmpty(favs)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-heart"></i></div>
+        <h3>You have not saved any listing yet</h3>
+        <p class="muted" style="margin:10px auto 24px;max-width:540px;">Press “Save” on a listing to keep it here, so you can
+           compare prices and come back before you buy.</p>
+        <div style="display:flex;gap:12px;justify-content:center;">
+          <a href="@(Blade.Route("browse"))" class="btn-jic btn-lg-jic"><i class="bi bi-grid"></i> Browse listings</a>
+          <a href="@(Blade.Route("browse", new Dictionary<string, object?> { ["type"] = "service" }))" class="btn-ghost btn-lg-jic"><i class="bi bi-easel"></i> Browse student services</a>
+        </div>
+      </div>
+      @if (Php.Truthy(Php.Count(popular))) {<text>
+      <h3 style="margin:38px 0 16px;">Popular on JIC Swap</h3>
+      <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(popular)) { l = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[l.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+      </text>}
+      </text>} else {<text>
+      <div class="toolbar">
+        <div><h3 style="font-size:17px;">@(Php.Count(favs)) saved @((((Php.Count(favs) == 1)) ? "listing" : "listings"))</h3></div>
+      </div>
+      <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(favs)) { f = __it1;<text>
+        <div style="position:relative;">
+          @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = f.Listing, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[f.Listing.SellerID]), null) }, new Dictionary<string, object?> {  })
+          <form method="POST" action="@(Blade.Route("favourites.toggle", f.Listing))" data-sw-confirm="“@(f.Listing.Title)” is removed from your favourites." data-sw-confirm-title="Remove from favourites?" data-sw-confirm-ok="Remove" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-heartbreak" style="position:absolute;top:12px;@((f.Listing.IsService() ? "left" : "right")):@((f.Listing.IsService() ? "12px" : "70px"));margin:0;">@Html.AntiForgeryToken()
+            <button type="submit" class="badge-type" style="position:static;border:0;cursor:pointer;background:#fff;color:var(--error);font-size:13px;" aria-label="Remove from favourites" title="Remove from favourites"><i class="bi bi-heart-fill"></i></button>
+          </form>
+          @if (((f.Listing.Status != "Available"))) {<text><span class="pill @(f.Listing.StatusPill)" style="position:absolute;bottom:14px;right:17px;">@(f.Listing.Status)</span></text>}
+        </div>
+        </text>}
+      </div>
+      </text>}
+    </div>
+

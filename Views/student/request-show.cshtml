@@ -1,0 +1,165 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic buyer = ViewData["buyer"];
+    dynamic buyerInfo = ViewData["buyerInfo"];
+    dynamic buyerStats = ViewData["buyerStats"];
+    dynamic headPill = ViewData["headPill"];
+    dynamic hours = ViewData["hours"];
+    dynamic l = ViewData["l"];
+    dynamic note = ViewData["note"];
+    dynamic order = ViewData["order"];
+    dynamic p = ViewData["p"];
+    dynamic payLabel = ViewData["payLabel"];
+    dynamic point = ViewData["point"];
+    dynamic st = ViewData["st"];
+}
+ 
+
+@{ ViewData["title"] = ("Request " + order.Reference); }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), ("Purchase requests", Blade.Route("requests.index")), (order.Reference, null)) })}
+
+@{
+l = order.Listing;
+p = order.Payment;
+st = order.Status;
+point = Helpers.PointByName(order.MeetingPoint);
+hours = order.HoursLeft;
+headPill = new Dictionary<string, object?> { ["Pending"] = (((("Waiting for your reply · " + hours) + " ") + ((((hours == 1)) ? "hour" : "hours"))) + " left"), ["Confirmed"] = (Php.Truthy(order.DeliveredDate) ? "Accepted · delivered, waiting for the buyer" : "Accepted · meet the buyer"), ["Completed"] = "Completed", ["Cancelled"] = "Rejected or cancelled" }[st];
+payLabel = (((((p.Status == "Paid")) && Php.InArray(st, new object?[] { "Pending", "Confirmed" }, true))) ? "Paid and held" : p.Status);
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">18</span><span class="sec-rule"></span></div>
+          <h1>Request <span class="mono" style="font-size:28px;">@(order.Reference)</span></h1>
+          <p class="muted" style="margin-top:6px;">@(l.Title) · @(buyer.ShortName)</p>
+        </div>
+        <span class="pill @(order.StatusPill)" style="font-size:13px;padding:8px 14px;">@(headPill)</span>
+      </div>
+      <div class="stepper-h" style="margin-bottom:26px;">
+        <div class="step-h"><span class="step-dot @((((st == "Pending")) ? "dot-now" : "dot-done"))">@if (((st == "Pending"))) {<text> 1 </text>} else {<text><i class="bi bi-check-lg"></i></text>}</span>
+          <div><h4>You accept or reject</h4><div class="small-txt">@((((st == "Pending")) ? ("Before " + Php.Format(order.Deadline, "d M, g:i A")) : ((((st == "Cancelled")) ? "Rejected or cancelled" : "Accepted"))))</div></div></div>
+        <div class="step-h"><span class="step-dot @((((st == "Confirmed")) ? "dot-now" : ((((st == "Completed")) ? "dot-done" : "dot-next"))))">@if (((st == "Completed"))) {<text><i class="bi bi-check-lg"></i></text>} else {<text> 2 </text>}</span>
+          <div><h4>You meet the buyer</h4><div class="small-txt">@(point["short"]), @(Php.Format(order.MeetingTime, "d M")) at @(Php.Format(order.MeetingTime, "g:i A"))</div></div></div>
+        <div class="step-h"><span class="step-dot @((((st == "Completed")) ? "dot-done" : "dot-next"))">@if (((st == "Completed"))) {<text><i class="bi bi-check-lg"></i></text>} else {<text> 3 </text>}</span>
+          <div><h4>You receive @(Helpers.Sar(order.Earnings, 2))</h4><div class="small-txt">After the buyer confirms the hand over</div></div></div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Request details</h4><span class="ref">Sent @(Php.Format(order.OrderDate, "d M Y, g:i A"))</span></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:16px;margin-bottom:18px;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:150px;height:100px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                <div style="flex:1;">
+                  <h4>@(l.Title)</h4>
+                  <div class="small-txt muted" style="margin-top:4px;">@(l.SubLine) · <span class="mono">@(l.Reference)</span></div>
+                  <div class="price-big" style="font-size:26px;margin-top:8px;">@(Helpers.Sar(order.Amount))</div>
+                </div>
+              </div>
+              <div class="panel-row"><span class="muted">Meeting point</span><span>@(order.MeetingPoint)</span></div>
+              <div class="panel-row"><span class="muted">Day and time</span><span>@(Php.Format(order.MeetingTime, "l d M Y, g:i A"))</span></div>
+              <div class="panel-row"><span class="muted">Payment method</span><span><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod)</span></div>
+              <div class="panel-row"><span class="muted">Payment status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = p.Status, ["label"] = payLabel }, new Dictionary<string, object?> {  })</div>
+              <div class="panel-row"><span class="muted">@((p.IsOnline() ? "Gateway reference" : "Payment reference"))</span><span class="mono small-txt">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "Cash at the hand over"))</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Note from the buyer</h4></div>
+            <div class="panel-body">
+              @if (Php.Truthy(note)) {<text>
+              <div class="bubble bubble-in" style="max-width:100%;margin-bottom:0;">
+                @Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(note.Content))))
+                <span class="bubble-time">@(buyer.ShortName) · @(Php.Format(note.SentDate, "d M, g:i A"))</span>
+              </div>
+              </text>} else {<text>
+              <p class="small-txt muted">The buyer did not add a note to this request.</p>
+              </text>}
+              <a href="@(Blade.Route("messages.show", new object?[] { l.ListingID, buyer.StudentID }))" class="btn-ghost" style="margin-top:16px;"><i class="bi bi-chat-left-text"></i> Reply in the chat</a>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Your decision</h4></div>
+            <div class="panel-body">
+              @if (((st == "Pending"))) {<text>
+              <form method="POST" action="@(Blade.Route("requests.accept", order))" data-sw-confirm="The buyer is notified and the meeting is confirmed. Other waiting requests for this item are cancelled." data-sw-confirm-title="Accept this request?" data-sw-confirm-ok="Accept the request" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-check-circle">@Html.AntiForgeryToken()
+              <button type="submit" class="btn-green btn-block btn-lg-jic"><i class="bi bi-check-circle"></i> Accept the request</button>
+              </form>
+              <p class="small-txt muted" style="margin-top:10px;">@((l.IsService() ? "The booking is confirmed" : "The item becomes Reserved")), the buyer is notified and the
+                 meeting is confirmed.</p>
+              <button type="button" class="btn-danger-jic btn-block" style="margin-top:16px;" data-sw-open="rejectDlg"><i class="bi bi-x-circle"></i> Reject the request</button>
+              <p class="small-txt muted" style="margin-top:10px;">You will be asked for a reason. The buyer is refunded in
+                 full and the listing stays available.</p>
+              <div class="alert-jic alert-warn" style="margin-top:18px;">
+                <i class="bi bi-clock"></i>
+                <div class="small-txt">@(hours) @((((hours == 1)) ? "hour" : "hours")) left to reply. Requests that are not answered are cancelled
+                  automatically.</div>
+              </div>
+              </text>} else if (((st == "Confirmed"))) {<text>
+              @if (!Php.Truthy(order.DeliveredDate)) {<text>
+              <form method="POST" action="@(Blade.Route("requests.delivered", order))" data-sw-confirm="Confirm that you handed over the item or delivered the service. A cash payment is recorded as received." data-sw-confirm-title="Mark as delivered?" data-sw-confirm-ok="Mark as delivered" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-box-arrow-right">@Html.AntiForgeryToken()
+              <button type="submit" class="btn-jic btn-block btn-lg-jic"><i class="bi bi-box-arrow-right"></i> Mark as delivered</button>
+              </form>
+              <p class="small-txt muted" style="margin-top:10px;">After the hand over at the @(order.MeetingPoint)@((p.IsOnline() ? "" : ", confirm that you received the cash")). The buyer then confirms receipt.</p>
+              </text>} else {<text>
+              <div class="alert-jic alert-ok"><i class="bi bi-check-circle"></i><div class="small-txt">Delivered on @(Php.Format(order.DeliveredDate, "d M Y, g:i A")). Waiting for the buyer to confirm receipt.</div></div>
+              </text>}
+              </text>} else if (((st == "Completed"))) {<text>
+              <div class="alert-jic alert-ok"><i class="bi bi-check-circle"></i><div class="small-txt">Completed on @(Php.Format(order.CompletedDate, "d M Y, g:i A")). @(Helpers.Sar(order.Earnings, 2)) is added to your earnings.</div></div>
+              </text>} else {<text>
+              <div class="alert-jic alert-info"><i class="bi bi-info-circle"></i><div class="small-txt">This request was rejected or cancelled. @((((p.Status == "Refunded")) ? "The buyer was refunded." : ""))</div></div>
+              </text>}
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Buyer</h4></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;align-items:center;">
+                <span class="avatar" style="width:44px;height:44px;font-size:15px;">@(buyer.Initials)</span>
+                <div><div style="font-weight:600;"><a href="@(Blade.Route("profile.public", buyer.Username))" style="color:inherit;text-decoration:none;">@(buyer.ShortName)</a> <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + buyer.Username))</span></div>
+                  <div class="small-txt muted">@(buyer.Major)</div></div>
+                <span class="rating" style="margin-left:auto;"><i class="bi bi-star-fill"></i>@((((buyerStats["rating"] != null)) ? Helpers.NumberFormat(buyerStats["rating"], 1) : "-"))</span>
+              </div>
+              <div class="panel-row" style="margin-top:12px;"><span class="muted">Purchases completed</span><span class="mono">@(buyerInfo["purchases"])</span></div>
+              <div class="panel-row"><span class="muted">Member since</span><span class="mono">@(Php.Format(buyer.JoinDate, "M Y"))</span></div>
+              <div class="panel-row"><span class="muted">Complaints</span><span class="mono">@(buyerInfo["complaints"])</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Your earnings</h4></div>
+            <div class="panel-body">
+              <div class="earn-row"><span class="muted">Sale price</span><span class="mono">@(Helpers.Sar(order.Amount, 2))</span></div>
+              <div class="earn-row"><span class="muted">Service commission (5%)</span><span class="mono">− @(Helpers.Sar(order.CommissionFee, 2))</span></div>
+              <div class="earn-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px;">
+                <strong>You receive</strong><strong class="mono" style="font-size:19px;color:var(--navy);">@(Helpers.Sar(order.Earnings, 2))</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    @if (((st == "Pending"))) {<text>
+    <div class="modal-veil sw-dialog" id="rejectDlg" @if (!Blade.HasError("reject_reason")) {<text> hidden </text>}>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-x-octagon-fill" style="color:var(--error);"></i> Reject the request</h4>
+          <span class="ref">@(order.Reference)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("requests.reject", order))">
+          @Html.AntiForgeryToken()
+          @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "reject_reason", ["label"] = "Reason for rejecting", ["help"] = "The reason is sent to the buyer as a message. The buyer is refunded in full." }, new Dictionary<string, object?> {  }, @<text>
+            <textarea id="reject_reason" name="reject_reason" rows="4" required minlength="10" maxlength="300" class="input-jic @if (Blade.HasError("reject_reason")) {<text> input-error </text>}" placeholder="For example: the desk was sold to a friend before your request arrived.">@(Blade.Old("reject_reason"))</textarea>
+          </text>)
+          <div style="display:flex;gap:12px;margin-top:8px;">
+            <button type="submit" class="btn-danger-jic btn-block btn-lg-jic"><i class="bi bi-x-circle"></i> Reject the request</button>
+            <button type="button" class="btn-ghost btn-block btn-lg-jic" data-sw-close>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    </text>}
+

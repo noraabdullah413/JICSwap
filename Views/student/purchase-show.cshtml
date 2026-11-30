@@ -1,0 +1,201 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic accepted = ViewData["accepted"];
+    dynamic headPill = ViewData["headPill"];
+    dynamic l = ViewData["l"];
+    dynamic order = ViewData["order"];
+    dynamic p = ViewData["p"];
+    dynamic point = ViewData["point"];
+    dynamic seller = ViewData["seller"];
+    dynamic sellerStats = ViewData["sellerStats"];
+    dynamic st = ViewData["st"];
+}
+ 
+
+@{
+l = order.Listing;
+p = order.Payment;
+seller = l.Seller;
+point = Helpers.PointByName(order.MeetingPoint);
+st = order.Status;
+headPill = new Dictionary<string, object?> { ["Pending"] = "Pending seller approval", ["Confirmed"] = "Confirmed by the seller", ["Completed"] = "Completed", ["Cancelled"] = "Cancelled" }[st];
+accepted = Php.InArray(st, new object?[] { "Confirmed", "Completed" }, true);
+}
+@{ ViewData["title"] = order.Reference; }
+@{ ViewData["nav"] = "purchases"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My purchases", Blade.Route("purchases.index")), (order.Reference, null)) })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">14</span><span class="sec-rule"></span></div>
+          <h1>Purchase <span class="mono" style="font-size:28px;">@(order.Reference)</span></h1>
+          <p class="muted" style="margin-top:6px;">@(l.Title) · @(seller.ShortName)</p>
+        </div>
+        <span class="pill @(order.StatusPill)" style="font-size:13px;padding:8px 14px;">@(headPill)</span>
+      </div>
+      <div class="stepper-h" style="margin-bottom:26px;">
+        <div class="step-h"><span class="step-dot @((((st == "Pending")) ? "dot-now" : "dot-done"))">@if (((st == "Pending"))) {<text> 1 </text>} else {<text><i class="bi bi-check-lg"></i></text>}</span>
+          <div><h4>Pending</h4><div class="small-txt">Request sent · @(Php.Format(order.OrderDate, "d M, g:i A"))</div></div></div>
+        @if (((st == "Cancelled"))) {<text>
+        <div class="step-h"><span class="step-dot dot-now"><i class="bi bi-x-lg"></i></span>
+          <div><h4>Cancelled</h4><div class="small-txt">The request was cancelled@((((Php.Truthy(p) && ((p.Status == "Refunded")))) ? " and refunded" : ""))</div></div></div>
+        <div class="step-h"><span class="step-dot dot-next">3</span>
+          <div><h4>Completed</h4><div class="small-txt">Not reached</div></div></div>
+        </text>} else {<text>
+        <div class="step-h"><span class="step-dot @((((st == "Confirmed")) ? "dot-now" : ((((st == "Completed")) ? "dot-done" : "dot-next"))))">@if (((st == "Completed"))) {<text><i class="bi bi-check-lg"></i></text>} else {<text> 2 </text>}</span>
+          <div><h4>Confirmed</h4><div class="small-txt">@((Php.Truthy(accepted) ? "Accepted by the seller" : ("Waiting for the seller · before " + Php.Format(order.Deadline, "d M, g:i A"))))</div></div></div>
+        <div class="step-h"><span class="step-dot @((((st == "Completed")) ? "dot-done" : "dot-next"))">@if (((st == "Completed"))) {<text><i class="bi bi-check-lg"></i></text>} else {<text> 3 </text>}</span>
+          <div><h4>Completed</h4><div class="small-txt">@((((st == "Completed")) ? ("Receipt confirmed · " + Php.Format(order.CompletedDate, "d M, g:i A")) : "After you confirm the hand over"))</div></div></div>
+        </text>}
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Activity</h4><span class="small-txt muted">All times Saudi Arabia (AST)</span></div>
+            <div class="panel-body">
+              <ul class="timeline">
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Purchase request sent</h4>
+                    <div class="small-txt muted mono">@(Php.Format(order.OrderDate, "d M Y, g:i A"))</div>
+                    <p class="small-txt" style="margin-top:4px;">You requested the @((l.IsService() ? "service" : "item")) and selected @(p.PaymentMethod).</p></div></li>
+                @if (((p.IsOnline() && Php.InArray(p.Status, new object?[] { "Paid", "Refunded" }, true)))) {<text>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Payment captured</h4>
+                    <div class="small-txt muted mono">@(Php.Format(p.PaymentDate, "d M Y, g:i A")) · @(p.ReferenceNumber)</div>
+                    <p class="small-txt" style="margin-top:4px;">@(Helpers.Sar(p.Amount, 2)) paid through the Moyasar gateway.</p></div></li>
+                </text>}
+                @if (Php.Truthy(accepted)) {<text>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Seller accepted the request</h4>
+                    <p class="small-txt" style="margin-top:4px;">@((l.IsItem() ? "The listing status changed to Reserved." : "The booking is confirmed."))</p></div></li>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Meeting confirmed</h4>
+                    <p class="small-txt" style="margin-top:4px;">@(order.MeetingPoint), @(Php.Format(order.MeetingTime, "l d M")) at @(Php.Format(order.MeetingTime, "g:i A")).</p></div></li>
+                </text>}
+                @if (Php.Truthy(order.DeliveredDate)) {<text>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Seller marked the hand over as done</h4>
+                    <div class="small-txt muted mono">@(Php.Format(order.DeliveredDate, "d M Y, g:i A"))</div></div></li>
+                </text>}
+                @if (((st == "Completed"))) {<text>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Receipt confirmed</h4>
+                    <div class="small-txt muted mono">@(Php.Format(order.CompletedDate, "d M Y, g:i A"))</div>
+                    <p class="small-txt" style="margin-top:4px;">The purchase is completed.</p></div></li>
+                @if (Php.Truthy(order.ReturnRequest)) {<text>
+                <li class="tl-item"><span class="tl-line"></span><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Return request · @(order.ReturnRequest.Status)</h4>
+                    <div class="small-txt muted mono">@(Php.Format(order.ReturnRequest.RequestDate, "d M Y, g:i A"))</div>
+                    <p class="small-txt" style="margin-top:4px;">@((((order.ReturnRequest.Status == "Approved")) ? (Helpers.Sar(order.ReturnRequest.RefundAmount, 2) + " refunded.") : order.ReturnRequest.Reason))</p></div></li>
+                </text>}
+                <li class="tl-item"><span class="tl-dot @((Php.Truthy(order.Review) ? "" : "open"))"></span>
+                  <div class="tl-body"><h4 class="@((Php.Truthy(order.Review) ? "" : "muted"))">@((Php.Truthy(order.Review) ? (("You reviewed the seller · " + order.Review.Rating) + " ★") : "Review the seller"))</h4>
+                    <p class="small-txt muted" style="margin-top:4px;">@((Php.Truthy(order.Review) ? (Php.Or(order.Review.Comment, "No comment.")) : "Rate the seller so other students can buy with confidence."))</p></div></li>
+                </text>} else if (((st == "Cancelled"))) {<text>
+                <li class="tl-item"><span class="tl-dot"></span>
+                  <div class="tl-body"><h4>Purchase cancelled</h4>
+                    <p class="small-txt" style="margin-top:4px;">@((((p.Status == "Refunded")) ? "The online payment was refunded." : "No payment was taken."))</p></div></li>
+                </text>} else if (((st == "Confirmed"))) {<text>
+                <li class="tl-item"><span class="tl-dot open"></span>
+                  <div class="tl-body"><h4 class="muted">Waiting for the hand over</h4>
+                    <p class="small-txt muted" style="margin-top:4px;">After you receive the @((l.IsService() ? "service" : "item")), press “Confirm receipt”
+                       so the seller gets the earnings.</p></div></li>
+                </text>} else {<text>
+                <li class="tl-item"><span class="tl-dot open"></span>
+                  <div class="tl-body"><h4 class="muted">Waiting for the seller</h4>
+                    <p class="small-txt muted" style="margin-top:4px;">The seller has until @(Php.Format(order.Deadline, "d M, g:i A")) to accept or reject the request.</p></div></li>
+                </text>}
+              </ul>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Meeting point</h4><span class="pill pill-confirmed">Approved point</span></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:16px;align-items:center;">
+                <span class="pay-logo" style="background:var(--gold-050);color:#8A6440;width:52px;height:52px;font-size:22px;">
+                  <i class="bi bi-geo-alt-fill"></i></span>
+                <div><h4>@(order.MeetingPoint)</h4>
+                  <div class="small-txt muted">@(Php.Format(order.MeetingTime, "l d F Y, g:i A")) · @(point["hours"])</div></div>
+                @if (Php.InArray(st, new object?[] { "Pending", "Confirmed" }, true)) {<text>
+                <a href="@(Blade.Route("messages.show", new object?[] { l.ListingID, seller.StudentID }))" class="btn-ghost btn-sm-jic" style="margin-left:auto;">Propose another time</a>
+                </text>}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Purchase summary</h4><span class="ref">@(l.Reference)</span></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;margin-bottom:16px;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:92px;height:62px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;line-height:1.4;">@(l.Title)</div>
+                  <div class="small-txt muted">@(l.SubLine)</div></div>
+              </div>
+              <div class="panel-row"><span class="muted">@((((p.Status == "Paid")) ? "Amount paid" : "Amount"))</span><span class="mono">@(Helpers.Sar(order.Amount, 2))</span></div>
+              <div class="panel-row"><span class="muted">Payment</span><span><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod)</span></div>
+              <div class="panel-row"><span class="muted">Payment status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = p.Status }, new Dictionary<string, object?> {  })</div>
+              <div class="panel-row"><span class="muted">@((p.IsOnline() ? "Gateway reference" : "Payment reference"))</span><span class="mono small-txt">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "-"))</span></div>
+              @if (((st == "Confirmed"))) {<text>
+              <form method="POST" action="@(Blade.Route("purchases.confirm", order))" data-sw-confirm="Confirm only after you received the item or the service. The seller then receives the earnings." data-sw-confirm-title="Confirm receipt?" data-sw-confirm-ok="Yes, I received it" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-check-circle">@Html.AntiForgeryToken()
+              <button type="submit" class="btn-green btn-block btn-lg-jic" style="margin-top:18px;"><i class="bi bi-check-circle"></i> Confirm receipt</button>
+              </form>
+              </text>} else if (((((st == "Completed")) && !Php.Truthy(order.Review)))) {<text>
+              <a href="@(Blade.Route("purchases.review", order))" class="btn-jic btn-block btn-lg-jic" style="margin-top:18px;"><i class="bi bi-star"></i> Rate and review</a>
+              </text>} else if (((((((st == "Pending")) && p.IsOnline())) && ((p.Status != "Paid"))))) {<text>
+              <a href="@(Blade.Route("buy.create", new Dictionary<string, object?> { ["listing"] = l, ["order"] = order.OrderID }))" class="btn-jic btn-block btn-lg-jic" style="margin-top:18px;"><i class="bi bi-arrow-repeat"></i> Complete the payment</a>
+              </text>}
+              <a href="@(Blade.Route("messages.show", new object?[] { l.ListingID, seller.StudentID }))" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi bi-chat-left-text"></i> Chat with the seller</a>
+              @if (order.CanRequestReturn()) {<text>
+              <a href="@(Blade.Route("purchases.return", order))" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi bi-arrow-counterclockwise"></i> Request a return</a>
+              <p class="small-txt muted" style="margin-top:8px;">A return can be requested until @(Php.Format(order.ReturnDeadline, "d M Y, g:i A")).</p>
+              </text>} else {<text>
+              <span class="btn-ghost btn-block btn-disabled" style="margin-top:12px;"><i class="bi bi-arrow-counterclockwise"></i> Request a return</span>
+              <p class="small-txt muted" style="margin-top:8px;">@((Php.Truthy(order.ReturnRequest) ? (("A return request was sent on " + Php.Format(order.ReturnRequest.RequestDate, "d M Y")) + ".") : "A return can be requested for 3 days after the purchase\n                 is completed."))</p>
+              </text>}
+              @if (((st == "Pending"))) {<text>
+              <button type="button" class="btn-danger-jic btn-block" style="margin-top:16px;" data-sw-open="cancelDlg"><i class="bi bi-x-circle"></i> Cancel this purchase</button>
+              </text>}
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Seller</h4></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;align-items:center;">
+                <span class="avatar" style="width:44px;height:44px;font-size:15px;">@(seller.Initials)</span>
+                <div><div style="font-weight:600;"><a href="@(Blade.Route("profile.public", seller.Username))" style="color:inherit;text-decoration:none;">@(seller.ShortName)</a> <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + seller.Username))</span></div>
+                  <div class="small-txt muted">@(seller.Major)</div></div>
+                <span class="rating" style="margin-left:auto;"><i class="bi bi-star-fill"></i>@((((sellerStats["rating"] != null)) ? Helpers.NumberFormat(sellerStats["rating"], 1) : "-"))</span>
+              </div>
+            </div>
+          </div>
+          <div class="alert-jic alert-warn" style="margin-top:20px;">
+            <i class="bi bi-exclamation-triangle"></i>
+            <div class="small-txt">If the seller does not arrive, <a href="@(Blade.Route("complaints.create", new Dictionary<string, object?> { ["listing"] = l.ListingID, ["type"] = "User" }))" style="color:inherit;font-weight:600;">submit a complaint</a> from this page and the admin will
+              review the purchase.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    @if (((st == "Pending"))) {<text>
+    <div class="modal-veil sw-dialog" id="cancelDlg" hidden>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-x-octagon-fill" style="color:var(--error);"></i> Cancel this purchase</h4>
+          <span class="ref">@(order.Reference)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("purchases.cancel", order))">
+          @Html.AntiForgeryToken()
+          <p class="small-txt">The request is withdrawn and the seller is notified. @((((p.Status == "Paid")) ? (((("The " + Helpers.Sar(p.Amount, 2)) + " you paid is refunded to your ") + p.PaymentMethod) + ".") : "No payment has been taken."))</p>
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn-danger-jic btn-block btn-lg-jic"><i class="bi bi-x-circle"></i> Cancel the purchase</button>
+            <button type="button" class="btn-ghost btn-block btn-lg-jic" data-sw-close>Keep the request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    </text>}
+

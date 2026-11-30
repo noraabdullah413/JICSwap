@@ -1,0 +1,136 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic back = ViewData["back"];
+    dynamic category = ViewData["category"];
+    dynamic cover = ViewData["cover"];
+    dynamic d = ViewData["d"];
+    dynamic f = ViewData["f"];
+    dynamic files = ViewData["files"];
+    dynamic loop = ViewData["loop"];
+    dynamic price = ViewData["price"];
+    dynamic svc = ViewData["svc"];
+    dynamic unit = ViewData["unit"];
+}
+ 
+
+@{ ViewData["title"] = "Check your listing"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (((!Php.Truthy(d["edit_id"]) ? "Post a listing" : "Edit listing")), Blade.Route("listings.create")), ("Preview", null)) })}
+@{
+svc = (d["type"] == "Service");
+files = (Php.Truthy(svc) ? Php.ArrayValues(Php.ArrayFilter(d["proof_files"], ((Php.PhpFn)(__a => { dynamic _f = Php.Arg(__a, 0); return _f["image"]; })))) : d["photos"]);
+cover = Php.Coalesce((Func<object?>)(() => files[0]), null);
+unit = (Php.Truthy(svc) ? Php.Config(("swap.price_units." + d["PriceUnit"])) : null);
+price = Php.ToFloat(d["Price"]);
+back = (Php.Truthy(svc) ? Blade.Route("listings.create.service") : Blade.Route("listings.create.photos"));
+}
+@section summary_buttons {
+            <button type="submit" form="publishForm" class="btn-jic btn-block btn-lg-jic" style="margin-top:16px;">@((!Php.Truthy(d["edit_id"]) ? "Publish listing" : "Save the changes"))</button>
+            <a href="@(back)" class="btn-ghost btn-block" style="margin-top:10px;">Back to @((Php.Truthy(svc) ? "the details" : "the photos"))</a>
+}
+
+    <div class="page-body">
+      <div class="page-head"><div>
+        <div class="sec-index"><span class="sec-num">11</span><span class="sec-rule"></span></div>
+        <h1>Check your listing before publishing</h1>
+        <p class="muted" style="margin-top:6px;">This is exactly what other students will see.</p></div></div>
+@await Html.IncludeAsync("student.partials.wizard", new Dictionary<string, object?> { ["step"] = 4, ["service"] = svc })
+      <div class="alert-jic alert-info" style="margin-bottom:24px;">
+        <i class="bi bi-eye"></i>
+        <div class="small-txt"><strong style="color:#0B5E86;">Preview mode.</strong> Nothing has been published yet.
+          Go back to any step to change the details, the photos or the price.</div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <form id="publishForm" method="POST" action="@(Blade.Route("listings.create.publish"))" data-sw-overlay="publishOverlay">
+          @Html.AntiForgeryToken()
+          <div class="panel">
+            <div class="panel-head"><h4>Buyer view</h4><span class="ref">Draft · not published</span></div>
+            <div class="panel-body">
+              <div class="layout-2" style="grid-template-columns:1fr 330px;gap:22px;">
+                <div data-sw-gallery>
+                  @if (Php.Truthy(svc)) {<text>
+                  <div style="width:100%;height:250px;background:var(--purple-050);border:1px solid #DCCBFF;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#4B2A9B;">
+                    <i class="bi @(Helpers.CategoryIcon(category.CategoryName))" style="font-size:46px;"></i><span class="eyebrow">Student service · @(category.CategoryName)</span></div>
+                  </text>} else {<text>
+                  <img src="@(ListingWizard.Url(cover))" alt="@(d["Title"])" data-sw-main style="width:100%;height:250px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                  </text>}
+                  <div class="thumb-row">
+                    @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(Php.ArraySlice(files, 0, 3)))) { f = __it1.Value; loop = __it1;<text>
+                    <img src="@(ListingWizard.Url(f))" class="thumb @((((Php.Truthy(loop.First) && !Php.Truthy(svc))) ? "sel" : ""))" alt="Photo @(loop.Iteration)">
+                    </text>}
+                  </div>
+                </div>
+                <div>
+                  <div style="display:flex;gap:8px;margin-bottom:10px;">
+                    <span class="pill pill-completed">Available</span>@if (Php.Truthy(svc)) {<text><span class="pill" style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;">Service</span></text>} else {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "condition", ["value"] = d["ItemCondition"] }, new Dictionary<string, object?> {  })</text>}</div>
+                  <h3>@(d["Title"])</h3>
+                  <div class="small-txt muted" style="margin-top:6px;">@(category.CategoryName) · Posted by you</div>
+                  <div class="price-big" style="margin-top:14px;font-size:30px;">@(Helpers.Sar(price))@if (Php.Truthy(svc)) {<text> <span class="muted" style="font-size:15px;font-family:'IBM Plex Sans';">/ @(unit)</span></text>}</div>
+                  <span class="btn-jic btn-block" style="margin-top:16px;"><i class="bi @((Php.Truthy(svc) ? "bi-calendar-check" : "bi-bag-check"))"></i> @((Php.Truthy(svc) ? "Book this service" : "Buy now"))</span>
+                  @if (Php.Truthy(svc)) {<text>
+                  <div class="panel-row" style="margin-top:14px;"><span class="muted">Availability</span>
+                    <span class="small-txt" style="text-align:right;">@(ListingWizard.Availability(d["days"], d["time_from"], d["time_to"]))</span></div>
+                  <div class="panel-row"><span class="muted">Delivered at</span><span class="small-txt" style="text-align:right;">@(d["DeliveredAt"])</span></div>
+                  </text>} else {<text>
+                  <div class="panel-row" style="margin-top:14px;"><span class="muted">Meeting points</span>
+                    <span class="small-txt" style="text-align:right;">@Html.Raw(Php.Implode("<br>", Php.ArrayMap(((Php.PhpFn)(__a => { dynamic _b = Php.Arg(__a, 0); return Php.E(Php.Config((("swap.meeting_points." + _b) + ".short"))); })), Php.ArrayMap("intval", d["meeting_points"]))))</span></div>
+                  </text>}
+                </div>
+              </div>
+              <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line);">
+                <h4 style="margin-bottom:8px;">@((Php.Truthy(svc) ? "What the session covers" : "Description"))</h4>
+                <p style="font-size:14.5px;">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(d["Description"]))))</p>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Before you publish</h4></div>
+            <div class="panel-body">
+              @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "confirm_photos" }, new Dictionary<string, object?> { ["required"] = true }, @<text>
+                @((Php.Truthy(svc) ? "The proof of experience is my own grade or my own previous work" : "The photos show the real item, not a picture from the internet"))</text>)
+              @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "confirm_defects" }, new Dictionary<string, object?> { ["required"] = true }, @<text>
+                @((Php.Truthy(svc) ? "The description says exactly what the service includes" : "The description mentions every defect"))</text>)
+              @await Html.ComponentAsync("check", new Dictionary<string, object?> { ["name"] = "confirm_rules" }, new Dictionary<string, object?> { ["required"] = true }, @<text>
+                <span>I accept the <a href="@(Blade.Route("pages.policies"))#rules" style="color:var(--navy);font-weight:500;">platform rules</a> and the 5% service commission</span></text>)
+            </div>
+          </div>
+          @if (Php.Truthy(svc)) {<text>
+          <div class="alert-jic alert-warn" style="margin-top:20px;">
+            <i class="bi bi-hourglass-split"></i>
+            <div class="small-txt">After publishing, the admin checks your proof of experience. The service appears in the marketplace once it is verified.</div>
+          </div>
+          </text>}
+        </form>
+        <div>
+          @if (Php.Truthy(svc)) {<text>
+@await Html.IncludeAsync("student.partials.service-summary", new Dictionary<string, object?> { ["d"] = d, ["ready"] = true })
+          </text>} else {<text>
+@await Html.IncludeAsync("student.partials.item-summary", new Dictionary<string, object?> { ["d"] = d, ["ready"] = true })
+          </text>}
+        </div>
+      </div>
+    </div>
+     
+    <div class="modal-veil sw-overlay" id="publishOverlay" hidden>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-cloud-arrow-up-fill" style="color:var(--navy);"></i> Publishing your listing</h4>
+        </div>
+        <div class="panel-body" style="padding:30px 24px;text-align:center;">
+          @if (Php.Truthy(cover)) {<text><img src="@(ListingWizard.Url(cover))" alt="@(d["Title"])" style="width:190px;height:126px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);margin-bottom:20px;"></text>}
+          <h3>@(d["Title"])</h3>
+          <p class="muted" style="margin:10px auto 22px;max-width:420px;font-size:14px;">
+            Saving the details and uploading @(Php.Count(files)) @((((Php.Count(files) == 1)) ? "photo" : "photos")). This takes a few seconds - please do not close this window.</p>
+          <div class="progress-track" style="max-width:420px;margin:0 auto;"><div class="progress-fill" style="width:74%;"></div></div>
+          <div class="small-txt muted mono" style="margin-top:10px;">Step 3 of 4 · Uploading photo @(Php.Count(files)) of @(Php.Count(files))</div>
+          <div style="max-width:420px;margin:22px auto 0;text-align:left;">
+            <div class="panel-row"><span class="small-txt"><i class="bi bi-check-circle-fill" style="color:var(--green);"></i> Listing details saved</span></div>
+            <div class="panel-row"><span class="small-txt"><i class="bi bi-check-circle-fill" style="color:var(--green);"></i> Category and meeting points linked</span></div>
+            <div class="panel-row"><span class="small-txt"><i class="bi bi-arrow-repeat" style="color:var(--navy);"></i> Uploading photos</span><span class="mono small-txt">@(Php.Count(files)) of @(Php.Count(files))</span></div>
+            <div class="panel-row"><span class="small-txt muted"><i class="bi bi-circle"></i> Making the listing visible</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+

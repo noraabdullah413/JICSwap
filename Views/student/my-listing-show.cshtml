@@ -1,0 +1,179 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic doc = ViewData["doc"];
+    dynamic e = ViewData["e"];
+    dynamic events = ViewData["events"];
+    dynamic featurePays = ViewData["featurePays"];
+    dynamic img = ViewData["img"];
+    dynamic l = ViewData["l"];
+    dynamic lastFeature = ViewData["lastFeature"];
+    dynamic listing = ViewData["listing"];
+    dynamic locked = ViewData["locked"];
+    dynamic loop = ViewData["loop"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+    dynamic p = ViewData["p"];
+    dynamic proofDocs = ViewData["proofDocs"];
+    dynamic s = ViewData["s"];
+    dynamic tiles = ViewData["tiles"];
+}
+ 
+
+@{ ViewData["title"] = listing.Title; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (listing.Reference, null)) })}
+
+@{
+l = listing;
+locked = Php.InArray(l.Status, new object?[] { "Reserved", "Sold" }, true);
+lastFeature = Php.First(featurePays);
+events = Php.Collect();
+foreach (dynamic __s1 in Php.Iter(orders)) { o = __s1; Php.Push(events, new Dictionary<string, object?> { ["t"] = o.OrderDate, ["h"] = ((l.IsService() ? "Booking request received" : "Purchase request received")), ["s"] = ((((((Php.Format(o.OrderDate, "d M Y, g:i A") + " · ") + o.Reference) + " · ") + o.Buyer.ShortName) + " · ") + o.SellerLabel) }); }
+foreach (dynamic __s2 in Php.Iter(featurePays)) { p = __s2; Php.Push(events, new Dictionary<string, object?> { ["t"] = p.PaymentDate, ["h"] = "Listing featured for 7 days", ["s"] = ((((Php.Format(p.PaymentDate, "d M Y, g:i A") + " · ") + Helpers.Sar(p.Amount, 2)) + " · ") + p.ReferenceNumber) }); }
+if (Php.Truthy(l.ProofVerifiedAt)) { Php.Push(events, new Dictionary<string, object?> { ["t"] = l.ProofVerifiedAt, ["h"] = "Proof of experience verified by the admin", ["s"] = Php.Format(l.ProofVerifiedAt, "d M Y, g:i A") }); }
+Php.Push(events, new Dictionary<string, object?> { ["t"] = l.PostedDate, ["h"] = "Listing published", ["s"] = Php.Format(l.PostedDate, "d M Y, g:i A") });
+events = Php.Values(Php.SortByDesc(events, ((Php.PhpFn)(__a => { dynamic _e = Php.Arg(__a, 0); return Php.Timestamp(_e["t"]); }))));
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">14</span><span class="sec-rule"></span></div>
+          <h1>@(l.Title)</h1>
+          <p class="muted" style="margin-top:6px;"><span class="mono">@(l.Reference)</span> · @(l.Category.CategoryName) · Published @(Php.Format(l.PostedDate, "d M Y"))</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          @if (!Php.Truthy(locked)) {<text><a href="@(Blade.Route("my-listings.edit", l))" class="btn-ghost"><i class="bi bi-pencil"></i> Edit listing</a></text>}
+          @if (((l.Status != "Reserved"))) {<text><button type="button" class="btn-danger-jic" data-sw-open="deleteDlg"><i class="bi bi-trash"></i> Delete</button></text>}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:26px;">
+        <div class="stat-tile"><div class="stat-num">@(Helpers.NumberFormat(l.ViewsCount))</div><div class="small-txt muted">Views</div>
+          @if (Php.Truthy(l.FeaturedNow)) {<text><div class="small-txt" style="color:var(--gold);margin-top:6px;"><i class="bi bi-star-fill"></i> Featured until @(Php.Format(l.FeaturedUntil, "d M"))</div></text>}</div>
+        <div class="stat-tile"><div class="stat-num">@(tiles["favourites"])</div><div class="small-txt muted">Saved to favourites</div></div>
+        <a class="stat-tile" href="@(Blade.Route("requests.index"))"><div class="stat-num">@(tiles["requests"])</div><div class="small-txt muted">@((l.IsService() ? "Booking requests" : "Purchase requests"))</div>
+          @if (Php.Truthy(tiles["waiting"])) {<text><div class="small-txt" style="color:var(--navy);margin-top:6px;">@(tiles["waiting"]) waiting for your reply</div></text>}</a>
+        <a class="stat-tile" href="@(Blade.Route("messages.show", l.ListingID))"><div class="stat-num">@(tiles["messages"])</div><div class="small-txt muted">Chat messages</div></a>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Listing status</h4><span class="pill @(l.StatusPill)">@(l.StatusLabel)</span></div>
+            <form class="panel-body" method="POST" action="@(Blade.Route("my-listings.status", l))" data-sw-autosubmit data-sw-confirm="Available listings are shown to other students; inactive listings are hidden." data-sw-confirm-title="Change the listing status?" data-sw-confirm-ok="Change status" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-toggles">
+              @Html.AntiForgeryToken()
+              <p class="small-txt muted" style="margin-bottom:14px;">Change the status when the situation changes. A
+                 reserved or sold item no longer appears in the search results.</p>
+              <div class="seg">
+                @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(new object?[] { "Available", "Reserved", "Sold", "Inactive" }))) { s = __it1.Value; loop = __it1;<text>
+                  <label><input class="sw-input" type="radio" name="Status" value="@(s)" @(((l.Status == s)) ? "checked" : "")
+                         @(((((Php.Truthy(locked) || Php.InArray(s, new object?[] { "Reserved", "Sold" }))) || ((l.IsService() && Php.InArray(s, new object?[] { "Reserved", "Sold" }))))) ? "disabled" : "")><span>@(s)</span></label>
+                </text>}
+              </div>
+              @if (Blade.HasError("Status")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("Status"))</div></text>}
+              <div class="alert-jic alert-info" style="margin-top:18px;">
+                <i class="bi bi-info-circle"></i>
+                <div class="small-txt">@if (l.IsService()) {<text>A service stays available for many bookings. Set it to Inactive to pause new requests.</text>} else {<text> The status changes to Reserved automatically when you accept a purchase request,
+                  and to Sold when the buyer confirms the hand over.</text>}</div>
+              </div>
+              @if (Php.Truthy(l.WaitingProof)) {<text>
+              <div class="alert-jic alert-warn" style="margin-top:12px;">
+                <i class="bi bi-hourglass-split"></i>
+                <div class="small-txt"><strong style="color:var(--amber);">Waiting for proof check.</strong> The service is hidden from other students until the admin verifies your proof of experience.</div>
+              </div>
+              </text>}
+            </form>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>@((l.IsService() ? "Proof of experience" : "Photos"))</h4><span class="small-txt muted">@(Php.Count(l.Images)) of @(Php.Config("swap.max_photos"))</span></div>
+            <div class="panel-body">
+              <div class="photo-grid">
+                @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(l.Images))) { img = __it1.Value; loop = __it1;<text>
+                <div class="photo-tile"><img src="@(img.Url)" alt="Photo @(loop.Iteration)">@if (Php.Truthy(loop.First)) {<text><span class="tile-badge">@((l.IsService() ? "Sample 1" : "Cover"))</span></text>} else if (l.IsService()) {<text><span class="tile-badge">Sample @(loop.Iteration)</span></text>}</div>
+                </text>}
+                @if (((!Php.Truthy(locked) && ((Php.Count(l.Images) < Php.Config("swap.max_photos")))))) {<text>
+                <a href="@(Blade.Route("my-listings.edit", l))" class="photo-tile" style="border:2px dashed var(--line-strong);display:flex;align-items:center;
+                     justify-content:center;height:122px;color:var(--navy);flex-direction:column;gap:6px;text-decoration:none;">
+                  <i class="bi bi-plus-lg" style="font-size:22px;"></i><span class="small-txt">Add photo</span></a>
+                </text>}
+              </div>
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(proofDocs))) { doc = __it1.Value; loop = __it1;<text>
+              <div class="upload-row"><i class="bi bi-file-earmark-pdf" style="color:var(--navy);font-size:19px;"></i>
+                <div style="flex:1;"><a href="@(Helpers.MediaUrl(doc))" target="_blank" style="font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;">@(Php.Basename(doc))</a></div></div>
+              </text>}
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Activity</h4></div>
+            <div class="panel-body">
+              <ul class="timeline">
+                @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(events))) { e = __it1.Value; loop = __it1;<text>
+                <li class="tl-item">@if (!Php.Truthy(loop.Last)) {<text><span class="tl-line"></span></text>}<span class="tl-dot"></span>
+                  <div class="tl-body"><h4>@(e["h"])</h4>
+                    <div class="small-txt muted mono">@(e["s"])</div></div></li>
+                </text>}
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          @if (((Php.Truthy(l.FeaturedNow) && Php.Truthy(lastFeature)))) {<text>
+          <div class="panel" style="background:var(--gold-050);border-color:#E3D2C2;">
+            <div class="panel-head" style="background:transparent;border-color:#E3D2C2;">
+              <h4><i class="bi bi-star-fill" style="color:var(--gold);"></i> Featured listing</h4>
+              <span class="pill" style="background:var(--gold);border-color:var(--gold);color:#fff;">Active</span></div>
+            <div class="panel-body">
+              <div class="panel-row" style="border-color:#E3D2C2;"><span class="muted">Featured until</span><span class="mono">@(Php.Format(l.FeaturedUntil, "d M Y"))</span></div>
+              <div class="panel-row" style="border-color:#E3D2C2;"><span class="muted">Fee paid</span><span class="mono">@(Helpers.Sar(lastFeature.Amount, 2))</span></div>
+              <div class="panel-row" style="border-color:#E3D2C2;"><span class="muted">Payment reference</span><span class="mono small-txt">@(lastFeature.ReferenceNumber)</span></div>
+              @if (((l.Status == "Available"))) {<text><a href="@(Blade.Route("my-listings.feature", l))" class="btn-gold btn-block" style="margin-top:14px;">Extend for another 7 days</a></text>}
+            </div>
+          </div>
+          </text>} else if (((((l.Status == "Available")) && !Php.Truthy(l.WaitingProof)))) {<text>
+          <div class="panel" style="background:var(--gold-050);border-color:#E3D2C2;">
+            <div class="panel-head" style="background:transparent;border-color:#E3D2C2;">
+              <h4><i class="bi bi-star-fill" style="color:var(--gold);"></i> Featured listing</h4>
+              <span class="pill pill-cancelled">Not featured</span></div>
+            <div class="panel-body">
+              <p class="small-txt" style="color:#6E5236;">Featured listings appear at the top of the search results for 7 days and get about three times more views.</p>
+              <a href="@(Blade.Route("my-listings.feature", l))" class="btn-gold btn-block" style="margin-top:14px;">Feature this listing for SAR 15</a>
+            </div>
+          </div>
+          </text>}
+          <div class="panel" style="margin-top:@((((((Php.Truthy(l.FeaturedNow) && Php.Truthy(lastFeature))) || ((((l.Status == "Available")) && !Php.Truthy(l.WaitingProof))))) ? "20px" : "0"));">
+            <div class="panel-head"><h4>Price and earnings</h4></div>
+            <div class="panel-body">
+              <div class="earn-row"><span class="muted">Listed price</span><span class="mono">@(Helpers.Sar(l.Price, 2))@((l.IsService() ? (" / " + l.UnitLabel) : ""))</span></div>
+              <div class="earn-row"><span class="muted">Service commission (5%)</span><span class="mono">− @(Helpers.Sar(l.Commission, 2))</span></div>
+              <div class="earn-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px;">
+                <strong>You receive</strong><strong class="mono" style="font-size:19px;color:var(--navy);">@(Helpers.Sar(l.Earnings, 2))</strong></div>
+              @if (!Php.Truthy(locked)) {<text><a href="@(Blade.Route("my-listings.edit", l))" class="btn-ghost btn-block" style="margin-top:14px;">Change the price</a></text>}
+            </div>
+          </div>
+          <a href="@(Blade.Route("listings.show", l))" class="btn-ghost btn-block" style="margin-top:20px;"><i class="bi bi-eye"></i> See it as a buyer</a>
+        </div>
+      </div>
+    </div>
+    <div class="modal-veil sw-dialog" id="deleteDlg" hidden>
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-trash" style="color:var(--error);"></i> Delete this listing</h4>
+          <span class="ref">@(l.Reference)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("my-listings.destroy", l))">
+          @Html.AntiForgeryToken() <input type="hidden" name="_method" value="DELETE" />
+          @if (l.IsReferenced()) {<text>
+          <div class="alert-jic alert-warn"><i class="bi bi-exclamation-triangle"></i>
+            <div class="small-txt">This listing has purchase requests, payments, messages, favourites or complaints, so it cannot be
+              deleted. It will be set to <strong>Inactive</strong> and hidden from other students. Its history stays available.</div></div>
+          </text>} else {<text>
+          <p class="small-txt">“@(l.Title)” and its photos are deleted permanently. This cannot be undone.</p>
+          </text>}
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn-danger-jic btn-block btn-lg-jic"><i class="bi bi-trash"></i> @((l.IsReferenced() ? "Set to Inactive" : "Delete the listing"))</button>
+            <button type="button" class="btn-ghost btn-block btn-lg-jic" data-sw-close>Keep it</button>
+          </div>
+        </form>
+      </div>
+    </div>
+

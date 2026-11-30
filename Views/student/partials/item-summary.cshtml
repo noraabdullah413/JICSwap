@@ -1,0 +1,36 @@
+ 
+@{
+    dynamic catName = ViewData["catName"];
+    dynamic cover = ViewData["cover"];
+    dynamic d = ViewData["d"];
+    dynamic price = ViewData["price"];
+    dynamic ready = ViewData["ready"];
+    dynamic showCover = ViewData["showCover"];
+    dynamic slot = ViewData["slot"];
+}
+ 
+@{
+price = (((((Php.IsNumeric(Php.Coalesce((Func<object?>)(() => d["Price"]), null)) && ((d["Price"] >= 1)))) && ((d["Price"] <= 20000)))) ? Php.ToFloat(d["Price"]) : 0);
+catName = Blade.Find<Category>(Php.Coalesce((Func<object?>)(() => d["CategoryID"]), 0))?.CategoryName;
+cover = Php.Coalesce((Func<object?>)(() => d["photos"][0]), null);
+}
+        <div class="panel">
+          <div class="panel-head"><h4>Listing summary</h4>@if (Php.Truthy((ready ?? false))) {<text><span class="pill pill-confirmed">Ready to publish</span></text>} else {<text><span class="pill pill-cancelled">Draft</span></text>}</div>
+          <div class="panel-body">
+            @if (((Php.Truthy(cover) && Php.Truthy(((showCover ?? true)))))) {<text><img src="@(ListingWizard.Url(cover))" alt="@(Php.Coalesce((Func<object?>)(() => d["Title"]), "Cover photo"))" style="width:100%;height:132px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);margin-bottom:14px;"></text>}
+            <div class="panel-row"><span class="muted">Title</span><span style="text-align:right;max-width:200px;" data-sw-out="title">@(((((Php.Coalesce((Func<object?>)(() => d["Title"]), "")) != "")) ? d["Title"] : "Not set yet"))</span></div>
+            <div class="panel-row"><span class="muted">Category</span><span data-sw-out="category">@(Php.Or(catName, "Not set"))</span></div>
+            <div class="panel-row"><span class="muted">Condition</span><span data-sw-out="condition">@((!!Php.Truthy(d["ItemCondition"]) ? Helpers.ConditionLabel(d["ItemCondition"]) : "Not set"))</span></div>
+            <div class="panel-row"><span class="muted">Price</span><span class="mono" data-sw-out="price">@(Helpers.Sar(price, 2))</span></div>
+            <div class="panel-row"><span class="muted">Photos</span><span class="mono">@(Php.Count(Php.Coalesce((Func<object?>)(() => d["photos"]), new PhpArray()))) of @(Php.Config("swap.max_photos"))</span></div>
+            <div class="panel-row"><span class="muted">Your earnings</span>
+              <span class="mono" style="color:var(--navy);font-weight:600;" data-sw-out="earnings">@(Helpers.Sar(Helpers.Earnings(price), 2))</span></div>
+            <div class="alert-jic alert-info" style="margin-top:14px;">
+              <i class="bi bi-percent"></i>
+              <div class="small-txt">JIC Swap keeps a 5% service commission
+                (<span data-sw-out="commission">@(Helpers.Sar(Helpers.Commission(price), 2))</span>) when the sale is completed.</div>
+            </div>
+            @((slot ?? ""))
+@RenderSection("summary_buttons", required: false)
+          </div>
+        </div>

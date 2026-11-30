@@ -1,0 +1,5 @@
+ 
+@{
+    dynamic action = ViewData["action"];
+}
+            <form method="POST" action="@((action ?? Blade.Route("logout")))" data-sw-confirm="You will need your college email and password to sign in again." data-sw-confirm-title="Log out of JIC Swap?" data-sw-confirm-ok="Log out" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-box-arrow-right">@Html.AntiForgeryToken()<button type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button></form>

@@ -1,0 +1,110 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic active = ViewData["active"];
+    dynamic c = ViewData["c"];
+    dynamic canBuy = ViewData["canBuy"];
+    dynamic convos = ViewData["convos"];
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic m = ViewData["m"];
+    dynamic me = ViewData["me"];
+    dynamic other = ViewData["other"];
+    dynamic thread = ViewData["thread"];
+    dynamic when = ViewData["when"];
+}
+ 
+
+@{ ViewData["title"] = "Messages"; }
+@{ ViewData["nav"] = "browse"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = (Php.Truthy(other) ? Php.Dict(("Home", Blade.Route("home")), ("Messages", Blade.Route("messages.index")), (other.ShortName, null)) : new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["Messages"] = null }) })}
+@{
+when = ((Php.PhpFn)(__a => { dynamic _d = Php.Arg(__a, 0); if (Php.IsToday(_d)) { return Php.Format(_d, "g:i A"); } if (Php.IsYesterday(_d)) { return "Yesterday"; } return Php.Format(_d, "d M"); }));
+}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">16</span><span class="sec-rule"></span></div>
+          <h1>Messages</h1>
+        </div>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-list">
+          @if (Php.Count(convos) > 0) { foreach (dynamic __it1 in Php.Iter(convos)) { c = __it1;<text>
+          <a class="chat-item @((((active == c["key"])) ? "active" : ""))" href="@(Blade.Route("messages.show", new object?[] { c["listing"].ListingID, c["other"].StudentID }))">
+            <span class="avatar">@(c["other"].Initials)</span>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;">
+                <strong style="font-size:14px;">@(c["other"].ShortName) <span class="muted" style="font-weight:400;">@(("@" + c["other"].Username))</span></strong>
+                <span class="ref">@(when(c["last"].SentDate))</span></div>
+              <div class="small-txt muted" style="@((Php.Truthy(c["unread"]) ? "color:var(--ink);font-weight:600;" : ""))">@(Str.Limit(c["last"].Content, 60))</div>
+              <div class="small-txt" style="color:var(--navy);margin-top:3px;">@(c["listing"].Reference)@if (Php.Truthy(c["unread"])) {<text> <span class="pill pill-pending" style="margin-left:6px;padding:1px 7px;">@(c["unread"]) new</span></text>}</div>
+            </div>
+          </a>
+          </text>} } else {<text>
+          <div class="chat-item"><div class="small-txt muted">No conversations yet. Open a listing and press “Chat” to ask the seller a question.</div></div>
+          </text>}
+        </div>
+        <div>
+          @if (Php.Truthy(other)) {<text>
+          @{
+l = listing;
+}
+          <div class="panel-head" style="border-radius:0;">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <span class="avatar">@(other.Initials)</span>
+              <div><div style="font-weight:600;font-size:15px;"><a href="@(Blade.Route("profile.public", other.Username))" style="color:inherit;text-decoration:none;">@(other.ShortName)</a>
+                  <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + other.Username))</span></div>
+                <div class="small-txt muted">@(other.Major)@((((other.StudentID == l.SellerID)) ? " · Seller" : " · Buyer"))</div></div>
+            </div>
+            <a href="@(Blade.Route("complaints.create", new Dictionary<string, object?> { ["listing"] = l.ListingID, ["student"] = other.Username }))" class="btn-ghost btn-sm-jic"><i class="bi bi-flag"></i> Submit a complaint</a>
+          </div>
+          <div style="padding:14px 26px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;">
+            <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:70px;height:48px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+            <div><div style="font-weight:600;font-size:14px;"><a href="@(Blade.Route("listings.show", l))" style="color:inherit;text-decoration:none;">@(l.Title)</a></div>
+              <div class="small-txt muted">@(Helpers.Sar(l.Price))@((l.IsService() ? (" / " + l.UnitLabel) : "")) · @((l.IsService() ? "Service" : l.ConditionLabel)) · <span class="mono">@(l.Reference)</span></div></div>
+            @if (Php.Truthy(canBuy)) {<text>
+            <a href="@(Blade.Route("buy.create", l))" class="btn-jic btn-sm-jic" style="margin-left:auto;"><i class="bi @((l.IsService() ? "bi-calendar-check" : "bi-bag-check"))"></i> @((l.IsService() ? "Book now" : "Buy now"))</a>
+            </text>}
+          </div>
+          <div class="chat-thread">
+            @if (Php.Count(thread) > 0) { foreach (dynamic __it1 in Php.Iter(thread)) { m = __it1;<text>
+            <div class="bubble @((((m.SenderID == me.StudentID)) ? "bubble-out" : "bubble-in"))">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(m.Content))))
+              <span class="bubble-time">@(Php.Format(m.SentDate, "d M · g:i A"))</span></div>
+            </text>} } else {<text>
+            <p class="small-txt muted">No messages yet. Ask the seller about the @((l.IsService() ? "service" : "item")), the condition or a meeting time.</p>
+            </text>}
+          </div>
+          <form class="composer" method="POST" action="@(Blade.Route("messages.store"))">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ListingID" value="@(l.ListingID)">
+            <input type="hidden" name="ReceiverID" value="@(other.StudentID)">
+            <i class="bi bi-paperclip" style="color:var(--muted);font-size:18px;"></i>
+            <input class="input-jic @if (Blade.HasError("Content")) {<text> input-error </text>}" type="text" name="Content" required maxlength="1000" placeholder="Write a message…" aria-label="Message" style="border:0;" autocomplete="off">
+            <button type="submit" class="btn-jic"><i class="bi bi-send"></i> Send</button>
+          </form>
+          @if (Blade.HasError("Content")) {<text><div class="err-txt" style="padding:0 18px 12px;"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("Content"))</div></text>}
+          </text>} else {<text>
+          <div class="chat-thread" style="display:flex;align-items:center;justify-content:center;">
+            <div class="empty-state" style="width:100%;">
+              <div class="empty-icon"><i class="bi bi-chat-left-text"></i></div>
+              <h3>Choose a conversation</h3>
+              <p class="muted" style="margin:10px auto 24px;max-width:460px;">Every conversation is linked to a listing. Choose one on the left, or open
+                 a listing and press “Chat” to ask the seller a question.</p>
+              <div style="display:flex;gap:12px;justify-content:center;">
+                <a href="@(Blade.Route("browse"))" class="btn-jic btn-lg-jic"><i class="bi bi-grid"></i> Browse listings</a>
+              </div>
+            </div>
+          </div>
+          </text>}
+        </div>
+      </div>
+      <div class="alert-jic alert-info" style="margin-top:20px;">
+        <i class="bi bi-shield-check"></i>
+        <div class="small-txt">Keep the conversation inside JIC Swap. Messages are linked to the listing and can be
+          reviewed by the admin if a complaint is submitted.</div>
+      </div>
+    </div>
+

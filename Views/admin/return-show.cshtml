@@ -1,0 +1,82 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic p = ViewData["p"];
+    dynamic r = ViewData["r"];
+}
+ 
+
+@{ ViewData["title"] = r.Reference; }
+@{ ViewData["nav"] = "returns"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Admin", Blade.Route("admin.dashboard")), ("Returns", Blade.Route("admin.returns.index")), (r.Reference, null)) })}
+
+@{
+o = r.Order;
+l = o.Listing;
+p = o.Payment;
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">06</span><span class="sec-rule"></span></div>
+          <h1>Return <span class="mono" style="font-size:28px;">@(r.Reference)</span></h1>
+          <p class="muted" style="margin-top:6px;">@(o.Reference) · @(l.Title) · requested @(Php.Format(r.RequestDate, "d M Y, g:i A"))</p>
+        </div>
+        @await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "return", ["value"] = r.Status }, new Dictionary<string, object?> { ["style"] = "font-size:13px;padding:8px 14px;" })
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Reason and evidence</h4><span class="ref">Window closed @(o.ReturnDeadline?.Format("d M Y, g:i A"))</span></div>
+            <div class="panel-body">
+              <div class="bubble bubble-in" style="max-width:100%;margin:0 0 18px;">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(r.Reason))))
+                <span class="bubble-time">@(("@" + o.Buyer.Username)) · @(Php.Format(r.RequestDate, "d M, g:i A"))</span></div>
+              <a href="@(r.EvidenceUrl)" target="_blank" rel="noopener"><img src="@(r.EvidenceUrl)" alt="Evidence photo" class="gallery-main" style="height:320px;"></a>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>Purchase</h4><a href="@(Blade.Route("admin.purchases.show", o))" class="ref" style="color:var(--navy);">@(o.Reference)</a></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:16px;margin-bottom:18px;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:150px;height:100px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+                <div style="flex:1;"><h4>@(l.Title)</h4><div class="small-txt muted" style="margin-top:4px;">@(l.SubLine) · <span class="mono">@(l.Reference)</span></div>
+                  <div class="price-big" style="font-size:26px;margin-top:8px;">@(Helpers.Sar(o.Amount))</div></div>
+              </div>
+              <div class="panel-row"><span class="muted">Completed on</span><span>@(o.CompletedDate?.Format("d M Y, g:i A"))</span></div>
+              <div class="panel-row"><span class="muted">Payment</span><span><i class="bi @(Helpers.PayIcon(p.PaymentMethod))"></i> @(p.PaymentMethod) · @(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "-"))</span></div>
+              <div class="panel-row"><span class="muted">Payment status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = p.Status }, new Dictionary<string, object?> {  })</div>
+              <div class="panel-row"><span class="muted">Buyer</span><span>@(o.Buyer.FullName) · @(("@" + o.Buyer.Username))</span></div>
+              <div class="panel-row"><span class="muted">Seller</span><span>@(l.Seller.FullName) · @(("@" + l.Seller.Username))</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Your decision</h4></div>
+            <div class="panel-body">
+              @if (((r.Status == "Pending"))) {<text>
+              <form method="POST" action="@(Blade.Route("admin.returns.approve", r))" data-sw-confirm="The refund is recorded and the payment of @(o.Reference) is marked as refunded." data-sw-confirm-title="Approve this return?" data-sw-confirm-ok="Approve and refund" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-arrow-counterclockwise">
+                @Html.AntiForgeryToken()
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "RefundAmount", ["label"] = "Refund amount (SAR)", ["type"] = "number", ["value"] = Php.ToFloat(o.Amount), ["help"] = (("At most the amount paid: " + Helpers.Sar(o.Amount, 2)) + ".") }, new Dictionary<string, object?> { ["required"] = true, ["min"] = "1", ["max"] = Php.ToFloat(o.Amount), ["step"] = "0.01" })
+                <button type="submit" class="btn-green btn-block btn-lg-jic"><i class="bi bi-check-circle"></i> Approve and refund</button>
+              </form>
+              <form method="POST" action="@(Blade.Route("admin.returns.reject", r))" data-sw-confirm="The return of @(o.Reference) is rejected and both students are informed by email." data-sw-confirm-title="Reject this return?" data-sw-confirm-ok="Reject" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-x-octagon" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line);">
+                @Html.AntiForgeryToken()
+                @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "reason", ["label"] = "Reason for rejecting", ["help"] = "Sent to the buyer and the seller by email." }, new Dictionary<string, object?> {  }, @<text>
+                  <textarea id="reason" name="reason" rows="3" required minlength="10" maxlength="300" class="input-jic @if (Blade.HasError("reason")) {<text> input-error </text>}">@(Blade.Old("reason"))</textarea>
+                </text>)
+                <button type="submit" class="btn-danger-jic btn-block"><i class="bi bi-x-circle"></i> Reject the return</button>
+              </form>
+              </text>} else {<text>
+              <div class="alert-jic @((((r.Status == "Approved")) ? "alert-ok" : "alert-info"))"><i class="bi bi-info-circle"></i>
+                <div class="small-txt">@(r.Status) by @(Php.Coalesce((Func<object?>)(() => r.Admin?.FullName), "the admin")).@if (((r.Status == "Approved"))) {<text> Refund @(Helpers.Sar(r.RefundAmount, 2)).</text>}</div></div>
+              </text>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

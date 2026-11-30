@@ -1,0 +1,76 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic edit = ViewData["edit"];
+    dynamic n = ViewData["n"];
+}
+ 
+
+@{ ViewData["title"] = "Categories"; }
+@{ ViewData["nav"] = "more"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Categories"] = null } })}
+
+@{
+n = Php.Count(Blade.ErrorKeys());
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">07</span><span class="sec-rule"></span></div>
+          <h1>Categories</h1>
+          <p class="muted" style="margin-top:6px;">Item and service categories shown in the marketplace. A category that has listings cannot be deleted.</p>
+        </div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div class="md-table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Category</th><th style="width:100px;">Type</th><th style="width:100px;">Listings</th><th style="width:140px;">Added by</th><th style="width:150px;">Action</th></tr></thead>
+          <tbody>
+            @foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text>
+            <tr>
+              <td><div style="display:flex;gap:12px;align-items:center;"><span class="type-icon" style="@((((c.CategoryType == "Service")) ? Php.Config("swap.service_tile_style") : "background:var(--navy-050);color:var(--navy);"))width:38px;height:38px;font-size:17px;margin:0;"><i class="bi @(c.Icon)"></i></span>
+                <div><div style="font-weight:600;font-size:14px;">@(c.CategoryName)</div><div class="small-txt muted">@(Php.Or(c.Description, "-"))</div></div></div></td>
+              <td><span class="pill @((((c.CategoryType == "Service")) ? "" : "pill-confirmed"))" @if (((c.CategoryType == "Service"))) {<text> style="background:var(--purple-050);border-color:#DCCBFF;color:#4B2A9B;" </text>}>@(c.CategoryType)</span></td>
+              <td class="mono">@(c.ListingsCount)</td>
+              <td class="small-txt">@(c.Admin?.FullName)</td>
+              <td>
+                <a href="@(Blade.Route("admin.categories.edit", c))" style="color:var(--navy);font-weight:600;font-size:13.5px;">Edit</a>
+                <form method="POST" action="@(Blade.Route("admin.categories.destroy", c))" class="sw-inline" data-sw-confirm="The category “@(c.CategoryName)” is deleted permanently." data-sw-confirm-title="Delete this category?" data-sw-confirm-ok="Delete" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-trash" style="margin-left:14px;">@Html.AntiForgeryToken() <input type="hidden" name="_method" value="DELETE" /><button type="submit" class="sw-link" style="color:var(--error);font-weight:600;font-size:13.5px;" @if (Php.Truthy(c.ListingsCount)) {<text> title="This category still has @(c.ListingsCount) listings" </text>}>Delete</button></form>
+              </td>
+            </tr>
+            </text>}
+          </tbody>
+        </table>
+        </div>
+        <form class="panel" method="POST" action="@((Php.Truthy(edit) ? Blade.Route("admin.categories.update", edit) : Blade.Route("admin.categories.store")))">
+          @Html.AntiForgeryToken() @if (Php.Truthy(edit)) {<text> <input type="hidden" name="_method" value="PUT" /> </text>}
+          <div class="panel-head"><h4>@((Php.Truthy(edit) ? ("Edit " + edit.CategoryName) : "Add a category"))</h4>@if (Php.Truthy(edit)) {<text><a href="@(Blade.Route("admin.categories.index"))" class="small-txt" style="color:var(--navy);">New category</a></text>}</div>
+          <div class="panel-body">
+            @if (Php.Truthy(n)) {<text>
+            <div class="alert-jic alert-err" style="margin-bottom:20px;">
+              <i class="bi bi-exclamation-octagon-fill"></i>
+              <div><strong style="color:var(--error);">This category could not be saved.</strong>
+                <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(n)) @((((n == 1)) ? "field needs" : "fields need")) to be corrected.</div></div>
+            </div>
+            </text>}
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "CategoryName", ["label"] = "Category name", ["value"] = edit?.CategoryName }, new Dictionary<string, object?> { ["required"] = true, ["maxlength"] = "60", ["placeholder"] = "For example: Sports equipment" })
+            <div class="field">
+              <label class="form-label-jic">Category type</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "CategoryType", ["value"] = "Item", ["title"] = "Items", ["sub"] = "Second hand items", ["cardStyle"] = "padding:12px 14px;", ["titleSize"] = "14px", ["checked"] = (Blade.Old("CategoryType", edit?.CategoryType) == "Item") }, new Dictionary<string, object?> {  })
+                @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "CategoryType", ["value"] = "Service", ["title"] = "Services", ["sub"] = "Student services", ["cardStyle"] = "padding:12px 14px;", ["titleSize"] = "14px", ["checked"] = (Blade.Old("CategoryType", edit?.CategoryType) == "Service") }, new Dictionary<string, object?> {  })
+              </div>
+              @if (Blade.HasError("CategoryType")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("CategoryType"))</div></text>}
+            </div>
+            @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Description", ["label"] = "Description", ["help"] = "Optional - up to 300 characters." }, new Dictionary<string, object?> {  }, @<text>
+              <textarea id="Description" name="Description" rows="3" maxlength="300" class="input-jic @if (Blade.HasError("Description")) {<text> input-error </text>}">@(Blade.Old("Description", edit?.Description))</textarea>
+            </text>)
+            <button type="submit" class="btn-jic btn-block btn-lg-jic">@((Php.Truthy(edit) ? "Save the category" : "Add the category"))</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
