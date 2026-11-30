@@ -1,0 +1,76 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+ 
+
+@{ ViewData["title"] = "Policies"; }
+@{ ViewData["nav"] = "policies"; }
+@{ ViewData["footer"] = "1"; }
+@section crumbs {
+      <a href="@(Blade.Route("home"))">Home</a><i class="bi bi-chevron-right" style="font-size:11px;"></i>
+      <span class="cur">Policies</span>
+}
+
+    <div class="section" id="rules">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h2>Platform rules</h2>
+          <p class="sec-sub">Every JIC Swap member accepts these rules when creating an account.</p>
+        </div>
+      </div>
+      <ul class="check-list">
+        <li><i class="bi bi-check-circle-fill"></i><span>Only students with an active <strong>@@jic.edu.sa</strong> email address can register.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Every listing needs at least one real photo of the item. Services need a proof of experience checked by the admin.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Prices are between SAR 1 and SAR 20,000. Describe every defect honestly.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Hand overs take place only at the Library main entrance, the Building 15 lobby or the Student Services gate.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Keep messages and payments inside JIC Swap. Messages can be reviewed by the admin when a complaint is submitted.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>The admin can warn a student, remove a listing or block an account after a confirmed complaint.</span></li>
+      </ul>
+    </div>
+
+    <div class="section section-sand" id="returns">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">02</span><span class="sec-rule"></span></div>
+          <h2>Commission, featured listings and returns</h2>
+        </div>
+      </div>
+      <ul class="check-list">
+        <li><i class="bi bi-check-circle-fill"></i><span>JIC Swap keeps a 5% service commission on every completed sale. It is deducted from the seller's earnings; the buyer pays the listed price only.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>A listing can be featured for SAR 15 for 7 days. The featured fee is not refundable.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>A request that the seller does not answer within 24 hours is cancelled and the buyer is refunded.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>A return or refund can be requested within 3 days after the purchase is completed, with a photo that shows the problem. The admin approves or rejects it.</span></li>
+      </ul>
+      <div class="note-bar">
+        <i class="bi bi-info-circle-fill"></i>
+        <span>A 5% service commission is added to every completed sale, and a return or refund can be requested within
+          3 days of completion.</span>
+      </div>
+    </div>
+
+    <div class="section" id="privacy">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">03</span><span class="sec-rule"></span></div>
+          <h2>Privacy policy</h2>
+        </div>
+      </div>
+      <ul class="check-list">
+        <li><i class="bi bi-check-circle-fill"></i><span>Other students see only your username, your first name with the initial of your last name and your major.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Your email address and phone number are never shown publicly.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Passwords are stored hashed. Card and bank data are handled by Moyasar and never reach JIC Swap.</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>Sessions close automatically after 15 minutes of inactivity, and an account is locked for 15 minutes after three failed sign-in attempts.</span></li>
+      </ul>
+    </div>
+
+    <div class="section section-cream" id="terms">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">04</span><span class="sec-rule"></span></div>
+          <h2>Terms of use</h2>
+          <p class="sec-sub">JIC Swap is hosted and supervised by Jubail Industrial College. By using the platform you agree to
+             follow the college regulations and these policies. Questions can be sent to support@@jicswap.jic.edu.sa.</p>
+        </div>
+      </div>
+    </div>
+

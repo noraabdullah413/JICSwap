@@ -1,0 +1,72 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic m = ViewData["m"];
+    dynamic name = ViewData["name"];
+    dynamic p = ViewData["p"];
+}
+ 
+
+@{ ViewData["title"] = "How it works"; }
+@{ ViewData["nav"] = "how"; }
+@{ ViewData["footer"] = "1"; }
+@section crumbs {
+      <a href="@(Blade.Route("home"))">Home</a><i class="bi bi-chevron-right" style="font-size:11px;"></i>
+      <span class="cur">How it works</span>
+}
+
+    <div class="section">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h2>How JIC Swap works</h2>
+          <p class="sec-sub">Three steps from registration to a completed hand over on campus, with the college
+             supervising every transaction.</p>
+        </div>
+        <a href="@(Blade.Route("register"))" class="btn-jic">Create account</a>
+      </div>
+@await Html.IncludeAsync("public.partials.stepper")
+    </div>
+
+    <div class="section section-sand" id="payment">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">02</span><span class="sec-rule"></span></div>
+          <h2>Payment methods</h2>
+          <p class="sec-sub">Online payments are processed by Moyasar. JIC Swap never stores your card or bank details.
+             The seller has to accept the request before any money is transferred.</p>
+        </div>
+      </div>
+      <div class="cat-grid">
+        @foreach (dynamic __it1 in Php.AsKeyed(Php.Config("swap.payment_methods"))) { name = __it1.Key; m = __it1.Value;<text>
+        <div class="cat-card"><div class="cat-icon" style="@(m["logo"])"><i class="bi @(m["icon"])"></i></div>
+          <div><div class="cat-name">@(name)</div><div class="cat-count">@(m["sub"])</div></div></div>
+        </text>}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">03</span><span class="sec-rule"></span></div>
+          <h2>Approved campus meeting points</h2>
+          <p class="sec-sub">Every hand over takes place at one of the three points approved by the college.</p>
+        </div>
+      </div>
+      <div class="cat-grid">
+        @foreach (dynamic __it1 in Php.Iter(Php.Config("swap.meeting_points"))) { p = __it1;<text>
+        <div class="cat-card"><div class="cat-icon" style="background:var(--gold-050);color:#8A6440;"><i class="bi bi-geo-alt"></i></div>
+          <div><div class="cat-name">@(p["name"])</div><div class="cat-count">@(p["hours"])</div></div></div>
+        </text>}
+      </div>
+      <div class="note-bar">
+        <i class="bi bi-info-circle-fill"></i>
+        <span>Sellers have 24 hours to accept a request. A purchase is completed when the buyer confirms receipt, and a
+          return or refund can be requested within 3 days of completion.</span>
+      </div>
+    </div>
+
+    <div class="section section-sand">
+@await Html.IncludeAsync("public.partials.initiative", new Dictionary<string, object?> { ["num"] = "04" })
+    </div>
+

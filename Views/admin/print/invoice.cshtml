@@ -1,0 +1,107 @@
+ 
+@{ Layout = "~/Views/Shared/_Print.cshtml"; }
+@{
+    dynamic i = ViewData["i"];
+    dynamic it = ViewData["it"];
+    dynamic l = ViewData["l"];
+    dynamic no = ViewData["no"];
+    dynamic opill = ViewData["opill"];
+    dynamic order = ViewData["order"];
+    dynamic p = ViewData["p"];
+    dynamic pill = ViewData["pill"];
+}
+ 
+
+@{
+l = order.Listing;
+p = order.Payment;
+no = ("INV-" + order.Reference);
+pill = Php.Coalesce((Func<object?>)(() => new Dictionary<string, object?> { ["Paid"] = "pill-ok", ["Pending"] = "pill-warn", ["Failed"] = "pill-bad" }[p.Status]), "pill-neutral");
+opill = Php.Coalesce((Func<object?>)(() => new Dictionary<string, object?> { ["Completed"] = "pill-ok", ["Confirmed"] = "pill-ok", ["Pending"] = "pill-warn" }[order.Status]), "pill-neutral");
+}
+@{ ViewData["title"] = ("Invoice " + no); }
+@{ ViewData["toolbar-sub"] = l.Title; }
+@section doc_title {
+        <h1>Invoice</h1>
+        <div class="ref">@(no)</div>
+        <div class="ref">Issued @(Php.Format(Php.Now(), "d M Y"))</div>
+}
+
+    @if (Php.InArray(p.Status, new object?[] { "Paid", "Refunded" }, true)) {<text>
+    <div class="stamp" style="color:@((((p.Status == "Paid")) ? "#0A6B3D" : "#B42318"));">@(Php.ToUpper(p.Status))</div>
+    </text>}
+    <div class="grid2">
+      <div class="box">
+        <div class="lbl">Billed to (buyer)</div>
+        <strong>@(order.Buyer.FullName)</strong><br>
+        <span class="muted">@(("@" + order.Buyer.Username)) · @(order.Buyer.Major)</span><br>
+        <span class="muted">@(order.Buyer.Email) · @(Helpers.PhoneDisplay(order.Buyer.PhoneNumber))</span>
+      </div>
+      <div class="box">
+        <div class="lbl">Seller</div>
+        <strong>@(l.Seller.FullName)</strong><br>
+        <span class="muted">@(("@" + l.Seller.Username)) · @(l.Seller.Major)</span><br>
+        <span class="muted">@(l.Seller.Email)</span>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="box">
+        <div class="lbl">Purchase</div>
+        <table>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Reference</td><td style="border:0;padding:2px 0;" class="mono">@(order.Reference)</td></tr>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Order date</td><td style="border:0;padding:2px 0;">@(Php.Format(order.OrderDate, "d M Y, g:i A"))</td></tr>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Status</td><td style="border:0;padding:2px 0;"><span class="pill @(opill)">@(order.Status)</span></td></tr>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Completed</td><td style="border:0;padding:2px 0;">@(Php.Coalesce((Func<object?>)(() => order.CompletedDate?.Format("d M Y, g:i A")), "Not yet"))</td></tr>
+        </table>
+      </div>
+      <div class="box">
+        <div class="lbl">Hand over</div>
+        <table>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Meeting point</td><td style="border:0;padding:2px 0;">@(order.MeetingPoint)</td></tr>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Day and time</td><td style="border:0;padding:2px 0;">@(Php.Format(order.MeetingTime, "d M Y, g:i A"))</td></tr>
+          <tr><td style="border:0;padding:2px 0;" class="muted">Delivered</td><td style="border:0;padding:2px 0;">@(Php.Coalesce((Func<object?>)(() => order.DeliveredDate?.Format("d M Y, g:i A")), "Not yet"))</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h2>Items</h2>
+    <table>
+      <thead><tr><th style="width:40px;">#</th><th>Description</th><th style="width:60px;" class="num">Qty</th><th style="width:120px;" class="num">Unit price</th><th style="width:120px;" class="num">Amount</th></tr></thead>
+      <tbody>
+        @foreach (dynamic __it1 in Php.AsKeyed(order.Items)) { i = __it1.Key; it = __it1.Value;<text>
+        <tr>
+          <td class="mono">@((i + 1))</td>
+          <td><strong>@(it.Listing.Title)</strong><br><span class="muted">@(it.Listing.SubLine) · <span class="mono">@(it.Listing.Reference)</span></span></td>
+          <td class="num mono">1</td>
+          <td class="num mono">@(Helpers.Sar(it.Price, 2))</td>
+          <td class="num mono">@(Helpers.Sar(it.Price, 2))</td>
+        </tr>
+        </text>}
+      </tbody>
+    </table>
+    <table class="totals">
+      <tr><td class="muted">Subtotal</td><td class="num mono">@(Helpers.Sar(order.Amount, 2))</td></tr>
+      <tr><td class="muted">Delivery (hand over on campus)</td><td class="num mono">@(Helpers.Sar(0, 2))</td></tr>
+      <tr class="grand"><td>Total paid by the buyer</td><td class="num mono">@(Helpers.Sar(order.Amount, 2))</td></tr>
+      <tr><td class="muted">Service commission (5%) - charged to the seller</td><td class="num mono">- @(Helpers.Sar(order.CommissionFee, 2))</td></tr>
+      <tr><td class="muted">Seller earnings</td><td class="num mono">@(Helpers.Sar(order.Earnings, 2))</td></tr>
+    </table>
+
+    <h2>Payment</h2>
+    <table>
+      <thead><tr><th>Method</th><th>Reference</th><th>Date</th><th>Status</th><th class="num">Amount</th></tr></thead>
+      <tbody><tr>
+        <td>@(p.PaymentMethod)</td>
+        <td class="mono">@(Php.Coalesce((Func<object?>)(() => p.ReferenceNumber), "-"))</td>
+        <td>@(Php.Format(p.PaymentDate, "d M Y, g:i A"))</td>
+        <td><span class="pill @(pill)">@(p.Status)</span></td>
+        <td class="num mono">@(Helpers.Sar(p.Amount, 2))</td>
+      </tr></tbody>
+    </table>
+    @if (Php.Truthy(order.ReturnRequest)) {<text>
+    <p class="muted" style="margin-top:10px;">Return @(order.ReturnRequest.Reference): @(order.ReturnRequest.Status)@if (Php.Truthy(order.ReturnRequest.RefundAmount)) {<text> · refund @(Helpers.Sar(order.ReturnRequest.RefundAmount, 2))</text>}.</p>
+    </text>}
+    <p class="muted" style="margin-top:18px;font-size:12px;">Online payments are processed by Moyasar; JIC Swap never stores card or bank details.
+      A return or refund can be requested within 3 days after the purchase is completed.</p>
+    <div class="sign"><div>Platform admin signature</div><div>Date</div></div>
+

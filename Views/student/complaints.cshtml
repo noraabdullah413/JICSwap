@@ -1,0 +1,52 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic c = ViewData["c"];
+    dynamic complaints = ViewData["complaints"];
+}
+ 
+
+@{ ViewData["title"] = "My complaints"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My complaints"] = null } })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>My complaints</h1>
+          <p class="muted" style="margin-top:6px;">Complaints you submitted about a listing, a service or a student. The admin reviews each one.</p>
+        </div>
+        <a href="@(Blade.Route("complaints.create"))" class="btn-jic"><i class="bi bi-flag"></i> Submit a complaint</a>
+      </div>
+      @if (Php.IsEmpty(complaints)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-flag"></i></div>
+        <h3>You have not submitted a complaint</h3>
+        <p class="muted" style="margin:10px auto 0;max-width:540px;">If a listing is not as described, a student does not come to the
+           meeting point or behaves badly, submit a complaint and the admin will review it.</p>
+      </div>
+      </text>} else {<text>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>About</th><th style="width:110px;">Type</th><th style="width:190px;">Reason</th>
+          <th style="width:110px;">Date</th><th style="width:130px;">Status</th><th style="width:260px;">Action taken</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(complaints)) { c = __it1;<text>
+          <tr>
+            <td class="mono">@(c.Reference)</td>
+            <td>@if (Php.Truthy(c.Listing)) {<text><div style="font-weight:600;font-size:14px;">@(c.Listing.Title)</div><div class="small-txt muted">@(c.Listing.Reference) · @(("@" + c.Student.Username))</div></text>} else {<text><div style="font-weight:600;font-size:14px;">@(c.Student.ShortName)</div><div class="small-txt muted">@(("@" + c.Student.Username))</div></text>}</td>
+            <td class="small-txt">@(c.ReportType)</td>
+            <td class="small-txt">@(c.Reason)</td>
+            <td class="mono small-txt">@(Php.Format(c.ReportDate, "d M Y"))</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "complaint", ["value"] = c.Status }, new Dictionary<string, object?> {  })</td>
+            <td class="small-txt">@(Php.Coalesce((Func<object?>)(() => c.ActionTaken), "-"))</td>
+          </tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (complaints.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = complaints, ["noun"] = "complaints", ["top"] = "22px" })</text>}
+      </text>}
+    </div>
+

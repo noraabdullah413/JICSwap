@@ -1,0 +1,95 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic avail = ViewData["avail"];
+    dynamic cat = ViewData["cat"];
+    dynamic d = ViewData["d"];
+    dynamic short_ = ViewData["short"];
+    dynamic unit = ViewData["unit"];
+}
+ 
+
+@{ ViewData["title"] = "Offer a service"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (((!Php.Truthy(d["edit_id"]) ? "Post a listing" : "Edit listing")), Blade.Route("listings.create")), ("Service details", null)) })}
+@{
+cat = Blade.Find<Category>(Php.Coalesce((Func<object?>)(() => d["CategoryID"]), 0));
+unit = Php.Config(("swap.price_units." + (Php.Coalesce((Func<object?>)(() => d["PriceUnit"]), "Hour"))));
+avail = (((!!Php.Truthy(d["days"]) && !!Php.Truthy(d["time_from"]))) ? ListingWizard.Availability(d["days"], d["time_from"], d["time_to"]) : "-");
+short_ = (((Php.StrLen(Php.Coalesce((Func<object?>)(() => d["Title"]), "")) > 24)) ? Str.Before(d["Title"], " - ") : (Php.Coalesce((Func<object?>)(() => d["Title"]), "")));
+}
+
+    <div class="page-body">
+      <div class="page-head"><div>
+        <div class="sec-index"><span class="sec-num">10</span><span class="sec-rule"></span></div>
+        <h1>@((!Php.Truthy(d["edit_id"]) ? "Offer a service" : "Edit your service"))</h1></div></div>
+@await Html.IncludeAsync("student.partials.wizard", new Dictionary<string, object?> { ["step"] = 3, ["service"] = true })
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">A service cannot be published without a proof of experience.</strong>
+          <div class="small-txt" style="color:#7A2018;">Upload the grade you earned in the course you want to teach, or
+            at least one sample of your previous work.</div></div>
+      </div>
+      <form method="POST" action="@(Blade.Route("listings.create.service.store"))" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="from_draft" value="1">
+      <div class="layout-2" style="grid-template-columns:1fr 400px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Service details</h4><span class="pill pill-completed">Complete</span></div>
+            <div class="panel-body">
+              <div class="panel-row"><span class="muted">Title</span><span>@(d["Title"])</span></div>
+              <div class="panel-row"><span class="muted">Category</span><span>@(cat?.CategoryName)</span></div>
+              <div class="panel-row"><span class="muted">Price</span><span class="mono">@(Helpers.Sar(d["Price"], 2)) / @(unit)</span></div>
+              <div class="panel-row"><span class="muted">Availability</span><span>@(avail)</span></div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;border-color:#FCCFC9;">
+            <div class="panel-head" style="background:var(--error-050);border-color:#FCCFC9;">
+              <h4 style="color:var(--error);"><i class="bi bi-patch-exclamation-fill"></i> Proof of experience</h4>
+              <span class="pill pill-failed">Required</span></div>
+            <div class="panel-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "proof_type", ["value"] = "grade", ["title"] = "Course grade", ["sub"] = "For tutoring services", ["cardStyle"] = "padding:13px 15px;", ["titleSize"] = "14px", ["checked"] = (Blade.Old("proof_type", Php.Coalesce((Func<object?>)(() => d["proof_type"]), null)) == "grade") }, new Dictionary<string, object?> {  })
+                @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "proof_type", ["value"] = "samples", ["title"] = "Work samples", ["sub"] = "For design and technical work", ["cardStyle"] = "padding:13px 15px;", ["titleSize"] = "14px", ["checked"] = (Blade.Old("proof_type", Php.Coalesce((Func<object?>)(() => d["proof_type"]), null)) == "samples") }, new Dictionary<string, object?> {  })
+              </div>
+              <label class="upload-zone err">
+                <div class="empty-icon" style="width:58px;height:58px;font-size:23px;margin-bottom:14px;background:#fff;"><i class="bi bi-patch-check"></i></div>
+                <h4>No proof uploaded yet</h4>
+                <p class="small-txt" style="color:#7A2018;margin:8px auto 16px;max-width:460px;">Choose the type of proof
+                   above, then upload a transcript extract, a certificate or photos of your previous work. PDF, JPG or
+                   PNG up to 5 MB.</p>
+                <span class="btn-jic"><i class="bi bi-upload"></i> Upload proof of experience</span>
+                <input class="sw-file" type="file" name="proof_files[]" multiple accept="application/pdf,image/jpeg,image/png" required data-sw-maxkb="5120" data-sw-error="proofTooBig" aria-label="Proof files">
+                <div class="small-txt" data-sw-chosen style="margin-top:12px;"></div>
+              </label>
+              @if (((Blade.HasError("proof_files") || Blade.HasError("proof_files.*")))) {<text>
+              <div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Php.Or(Blade.FirstError("proof_files"), Blade.FirstError("proof_files.*")))</div>
+              </text>} else {<text>
+              <div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> At least one proof file is required.</div>
+              </text>}
+              @if (Blade.HasError("proof_type")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("proof_type"))</div></text>}
+              <div class="err-txt" id="proofTooBig" hidden><i class="bi bi-exclamation-circle-fill"></i> <span><span data-sw-files></span>: this file is larger than the 5 MB limit.</span></div>
+              <button type="submit" class="btn-jic" style="margin-top:16px;"><i class="bi bi-arrow-right"></i> Save the proof and continue</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Listing summary</h4><span class="pill pill-cancelled">Draft</span></div>
+            <div class="panel-body">
+              <div class="panel-row"><span class="muted">Title</span><span style="text-align:right;max-width:190px;">@(short_)</span></div>
+              <div class="panel-row"><span class="muted">Price</span><span class="mono">@(Helpers.Sar(d["Price"], 2)) / @(unit)</span></div>
+              <div class="panel-row"><span class="muted">Proof of experience</span><span class="pill pill-failed">Missing</span></div>
+              <span class="btn-ghost btn-block btn-lg-jic btn-disabled" style="margin-top:16px;">
+                <i class="bi bi-lock"></i> Continue to preview</span>
+              <button type="submit" formaction="@(Blade.Route("listings.create.draft"))" formnovalidate class="btn-ghost btn-block" style="margin-top:10px;">Save as draft</button>
+              <p class="small-txt muted" style="margin-top:12px;">Drafts are not visible to other students. You can come
+                 back and finish this listing at any time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      </form>
+    </div>
+

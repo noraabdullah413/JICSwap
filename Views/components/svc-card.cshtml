@@ -1,0 +1,35 @@
+ 
+@{
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic proof = ViewData["proof"];
+    dynamic stats = ViewData["stats"];
+}
+ 
+
+@{
+l = listing;
+stats = (stats ?? new Dictionary<string, object?> { ["rating"] = null, ["reviews"] = 0 });
+proof = (((l.Category.CategoryName == "Tutoring")) ? "Proof: course grade" : ((("Proof: " + Php.Max(1, Php.Count(l.Images))) + " work sample") + ((((Php.Count(l.Images) == 1)) ? "" : "s"))));
+}
+        <div class="col-12 col-md-6 col-lg-4">
+          <a class="service" href="@(Blade.Route("listings.show", l))">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+              <div>
+                <div class="listing-cat">@(l.Category.CategoryName)</div>
+                <h3 style="font-size:17px;margin-top:4px;">@(l.Title)</h3>
+              </div>
+              <span class="pill pill-avail">Available</span>
+            </div>
+            <div class="svc-meta"><i class="bi bi-clock"></i> @(l.Availability)</div>
+            <div style="margin-top:14px;"><span class="proof-chip"><i class="bi bi-patch-check-fill"></i> @(proof)</span></div>
+            <div class="price-row">
+              <span class="price">@(Helpers.Sar(l.Price)) <span class="muted" style="font-size:13px;font-family:'IBM Plex Sans';">/ @(l.UnitLabel)</span></span>
+              <span class="rating"><i class="bi bi-star-fill"></i>@((((stats["rating"] != null)) ? Helpers.NumberFormat(stats["rating"], 1) : "-"))</span>
+            </div>
+            <div class="seller-row">
+              <span class="seller"><span class="avatar">@(l.Seller.Initials)</span>@(l.Seller.ShortName)</span>
+              <span class="ref">@(l.Reference)</span>
+            </div>
+          </a>
+        </div>

@@ -1,0 +1,7 @@
+ 
+@{
+    dynamic current = ViewData["current"];
+}
+      <a href="@(Blade.Route("home"))">Home</a><i class="bi bi-chevron-right" style="font-size:11px;"></i>
+      <a href="@(Blade.Route("login"))">Account</a><i class="bi bi-chevron-right" style="font-size:11px;"></i>
+      <span class="cur">@(current)</span>

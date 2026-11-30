@@ -1,0 +1,33 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic me = ViewData["me"];
+    dynamic orders = ViewData["orders"];
+}
+ 
+
+@{ ViewData["title"] = "My purchases - print"; }
+@{ ViewData["nav"] = "purchases"; }
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">13</span><span class="sec-rule"></span></div>
+          <h1>My purchases</h1>
+          <p class="muted" style="margin-top:6px;">@(me.FullName) · @(("@" + me.Username)) · printed @(Php.Format(Php.Now(), "d M Y, g:i A"))</p>
+        </div>
+        <button type="button" class="btn-ghost sw-noprint" onclick="window.print()"><i class="bi bi-printer"></i> Print or save as PDF</button>
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:120px;">Seller</th>
+          <th style="width:110px;">Date</th><th style="width:110px;">Amount</th><th style="width:130px;">Payment</th>
+          <th style="width:130px;">Status</th></tr></thead>
+        <tbody>
+@await Html.IncludeAsync("student.partials.purchase-rows", new Dictionary<string, object?> { ["orders"] = orders, ["print"] = true })
+        </tbody>
+      </table>
+      </div>
+    </div>
+@section scripts {<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });</script>}
+

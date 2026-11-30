@@ -1,0 +1,177 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic admin = ViewData["admin"];
+    dynamic charts = ViewData["charts"];
+    dynamic d = ViewData["d"];
+    dynamic i = ViewData["i"];
+    dynamic icon = ViewData["icon"];
+    dynamic k = ViewData["k"];
+    dynamic kpis = ViewData["kpis"];
+    dynamic label = ViewData["label"];
+    dynamic loop = ViewData["loop"];
+    dynamic m = ViewData["m"];
+    dynamic n = ViewData["n"];
+    dynamic orders = ViewData["orders"];
+    dynamic s = ViewData["s"];
+    dynamic style = ViewData["style"];
+    dynamic tasks = ViewData["tasks"];
+    dynamic tones = ViewData["tones"];
+    dynamic topSellers = ViewData["topSellers"];
+    dynamic url = ViewData["url"];
+}
+ 
+
+@{ ViewData["title"] = "Admin dashboard"; }
+@{ ViewData["nav"] = "dashboard"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Dashboard"] = null } })}
+@{
+tones = new Dictionary<string, object?> { ["navy"] = "background:var(--navy-050);color:var(--navy);", ["sky"] = "background:var(--sky-050);color:#0B5E86;", ["green"] = "background:var(--green-050);color:#0A6B3D;", ["gold"] = "background:var(--gold-050);color:#8A6440;" };
+}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="dash-welcome">
+        <div>
+          <div class="eyebrow" style="color:var(--sky);">Admin panel</div>
+          <h2>Welcome back, @(Php.Explode(" ", admin.FullName)[0])</h2>
+          <p>@(Php.Format(Php.Now(), "l d F Y")) · here is what is happening on JIC Swap.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="@(Blade.Route("admin.reports"))" class="btn-white"><i class="bi bi-bar-chart"></i> Reports</a>
+          <a href="@(Blade.Route("admin.announcements.index"))" class="btn-outline-white" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);"><i class="bi bi-megaphone"></i> New announcement</a>
+        </div>
+      </div>
+
+      <div class="dash-kpis">
+        @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(kpis))) { k = __it1.Value; loop = __it1;<text>
+        <a class="dash-kpi" href="@(k["url"])">
+          <span class="dash-kpi-icon" style="@(tones[k["tone"]])"><i class="bi @(k["icon"])"></i></span>
+          <div><div class="dash-kpi-num">@(k["value"])</div><div class="dash-kpi-label">@(k["label"])</div>
+            <div class="dash-kpi-foot"><i class="bi bi-graph-up-arrow"></i> @(k["foot"])</div></div>
+        </a>
+        </text>}
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-head"><h4>Orders per day</h4><span class="small-txt muted">Last 30 days</span></div>
+          <div class="panel-body">
+            <div class="chart-box"><canvas id="chOrders" role="img" aria-label="Orders per day over the last 30 days: @(Php.ArraySum(charts["dayCounts"])) orders in total"></canvas></div>
+            <details class="small-txt" style="margin-top:10px;"><summary class="muted" style="cursor:pointer;">Show the data as a table</summary>
+              <div class="md-table-scroll" style="margin-top:8px;"><table class="data-table"><thead><tr><th>Day</th><th>Orders</th></tr></thead><tbody>
+                @foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(charts["days"]))) { i = __it1.Key; d = __it1.Value; loop = __it1;<text>@if (Php.Truthy(charts["dayCounts"][i])) {<text><tr><td>@(d)</td><td class="mono">@(charts["dayCounts"][i])</td></tr></text>} </text>}
+              </tbody></table></div></details>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h4>Tasks for the admin</h4></div>
+          <div class="panel-body" style="padding-top:6px;padding-bottom:6px;">
+            @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(tasks))) { label = __it1.Value[0]; n = __it1.Value[1]; icon = __it1.Value[2]; style = __it1.Value[3]; url = __it1.Value[4]; loop = __it1;<text>
+            <a class="task-row" href="@(url)"><span class="task-icon" style="@(style)"><i class="bi @(icon)"></i></span>
+              <span style="font-size:14px;font-weight:500;">@(label)</span><span class="task-num">@(n)</span></a>
+            </text>}
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-grid even">
+        <div class="panel">
+          <div class="panel-head"><h4>Revenue by month (SAR)</h4>
+            <div class="chart-legend"><span><i style="background:#3A5FD0;"></i>Commission (5%)</span><span><i style="background:#B9772F;"></i>Featured fees</span></div></div>
+          <div class="panel-body">
+            <div class="chart-box sm"><canvas id="chRevenue" role="img" aria-label="Commission and featured fee revenue for the last 6 months"></canvas></div>
+            <details class="small-txt" style="margin-top:10px;"><summary class="muted" style="cursor:pointer;">Show the data as a table</summary>
+              <div class="md-table-scroll" style="margin-top:8px;"><table class="data-table"><thead><tr><th>Month</th><th>Commission</th><th>Featured fees</th></tr></thead><tbody>
+                @foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(charts["months"]))) { i = __it1.Key; m = __it1.Value; loop = __it1;<text><tr><td>@(m)</td><td class="mono">@(Helpers.Sar(charts["commission"][i], 2))</td><td class="mono">@(Helpers.Sar(charts["featured"][i], 2))</td></tr></text>}
+              </tbody></table></div></details>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h4>Orders by status</h4><span class="small-txt muted">All time</span></div>
+          <div class="panel-body"><div class="chart-box sm"><canvas id="chStatus" role="img" aria-label="Orders by status: @foreach (dynamic __it1 in Php.WithLoopKeyed(Php.AsKeyed(charts["status"]["labels"]))) { i = __it1.Key; s = __it1.Value; loop = __it1;<text>@(s) @(charts["status"]["values"][i])@((Php.Truthy(loop.Last) ? "" : ", "))</text>}"></canvas></div></div>
+        </div>
+      </div>
+
+      <div class="dash-grid even">
+        <div class="panel">
+          <div class="panel-head"><h4>Available listings by category</h4></div>
+          <div class="panel-body"><div class="chart-box sm"><canvas id="chCategory" role="img" aria-label="Available listings by category"></canvas></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h4>Top rated sellers</h4><a href="@(Blade.Route("admin.reports"))#sellers" class="small-txt" style="color:var(--navy);font-weight:600;text-decoration:none;">Full report</a></div>
+          <div class="panel-body" style="padding-top:6px;padding-bottom:6px;">
+            @if (Php.Count(topSellers) > 0) { foreach (dynamic __it1 in Php.WithLoop(Php.Iter(topSellers))) { s = __it1.Value; loop = __it1;<text>
+            <a class="task-row" href="@(Blade.Route("admin.students.show", s.StudentID))"><span class="avatar" style="width:38px;height:38px;">@(Helpers.Initials(s.FirstName, s.LastName))</span>
+              <span><span style="font-size:14px;font-weight:600;display:block;">@(s.FirstName) @(s.LastName)</span><span class="small-txt muted">@(("@" + s.Username)) · @(s.Reviews) @((((s.Reviews == 1)) ? "review" : "reviews"))</span></span>
+              <span class="rating" style="margin-left:auto;"><i class="bi bi-star-fill"></i>@(Helpers.NumberFormat(s.Rating, 1))</span></a>
+            </text>} } else {<text>
+            <p class="small-txt muted" style="padding:14px 0;">No reviews yet.</p>
+            </text>}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px;">
+        <h3>Latest orders</h3><a href="@(Blade.Route("admin.purchases.index"))" class="btn-ghost btn-sm-jic">All purchases <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing and buyer</th><th style="width:150px;">Meeting</th>
+          <th style="width:110px;">Amount</th><th style="width:130px;">Payment</th><th style="width:120px;">Status</th>
+          <th style="width:90px;">Action</th></tr></thead>
+        <tbody>
+@await Html.IncludeAsync("admin.partials.order-rows", new Dictionary<string, object?> { ["orders"] = orders })
+        </tbody>
+      </table>
+      </div>
+    </div>
+@section scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var D = @Html.Raw(Php.JsonEncode(charts));
+  var BLUE = '#3A5FD0', GOLD = '#B9772F', INK = '#5A6782', GRID = '#EEF1F6';
+  Chart.defaults.font.family = "'IBM Plex Sans', Arial, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = INK;
+  var tip = { backgroundColor: '#0E1A33', padding: 10, cornerRadius: 5, titleFont: { weight: '600' }, displayColors: true, boxPadding: 4 };
+  var axes = function (stacked, horizontal) {
+    var val = { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { precision: 0 }, stacked: stacked };
+    var cat = { grid: { display: false }, border: { color: '#DFE3ED' }, stacked: stacked };
+    return horizontal ? { x: val, y: cat } : { x: cat, y: val };
+  };
+
+  new Chart(document.getElementById('chOrders'), {
+    type: 'line',
+    data: { labels: D.days, datasets: [{ label: 'Orders', data: D.dayCounts, borderColor: BLUE, borderWidth: 2, tension: .3, cubicInterpolationMode: 'monotone', fill: true,
+      backgroundColor: 'rgba(58,95,208,.10)', pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: BLUE, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: tip }, scales: axes(false, false) }
+  });
+
+  new Chart(document.getElementById('chRevenue'), {
+    type: 'bar',
+    data: { labels: D.months, datasets: [
+      { label: 'Commission (5%)', data: D.commission, backgroundColor: BLUE, borderRadius: 4, borderColor: '#fff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 34 },
+      { label: 'Featured fees', data: D.featured, backgroundColor: GOLD, borderRadius: 4, borderColor: '#fff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 34 }
+    ] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: Object.assign({}, tip, { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': SAR ' + c.parsed.y.toFixed(2); } } }) },
+      scales: axes(true, false) }
+  });
+
+  var hbar = function (id, labels, values, label) {
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels: labels, datasets: [{ label: label, data: values, backgroundColor: BLUE, borderRadius: 4, borderSkipped: false, maxBarThickness: 22 }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: tip }, scales: axes(false, true) }
+    });
+  };
+  hbar('chStatus', D.status.labels, D.status.values, 'Orders');
+  hbar('chCategory', D.category.labels, D.category.values, 'Available listings');
+})();
+</script>
+}
+

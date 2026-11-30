@@ -1,0 +1,68 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic counts = ViewData["counts"];
+    dynamic k = ViewData["k"];
+    dynamic l = ViewData["l"];
+    dynamic label = ViewData["label"];
+    dynamic listings = ViewData["listings"];
+    dynamic tab = ViewData["tab"];
+}
+ 
+
+@{ ViewData["title"] = "Listings"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Listings"] = null } })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">03</span><span class="sec-rule"></span></div>
+          <h1>Listings</h1>
+          <p class="muted" style="margin-top:6px;">Monitor listings, check the proof of experience of new services and remove listings that break the rules.</p>
+        </div>
+      </div>
+      @if (((counts["proof"] > 0))) {<text>
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-hourglass-split"></i>
+        <div><strong style="color:var(--amber);">@((((counts["proof"] == 1)) ? "One service is" : (Helpers.NumberWords(counts["proof"]) + " services are"))) waiting for the proof check.</strong>
+          <div class="small-txt" style="color:var(--amber);">A service is shown to students only after you verify its proof of experience.</div></div>
+      </div>
+      </text>}
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.AsKeyed(JicSwap.Controllers.Admin.ListingController.TABS)) { k = __it1.Key; label = __it1.Value;<text>
+        <a href="@(Blade.Route("admin.listings.index", (((k == "all")) ? new PhpArray() : new Dictionary<string, object?> { ["tab"] = k })))" class="tab @((((tab == k)) ? "active" : ""))">@(label) <span class="mono">@(counts[k])</span></a>
+        </text>}
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing</th><th style="width:130px;">Seller</th><th style="width:110px;">Price</th>
+          <th style="width:150px;">Status</th><th style="width:80px;">Views</th><th style="width:90px;">Requests</th><th style="width:110px;">Action</th></tr></thead>
+        <tbody>
+          @if (Php.Count(listings) > 0) { foreach (dynamic __it1 in Php.Iter(listings)) { l = __it1;<text>
+          <tr>
+            <td class="mono">@(l.Reference)</td>
+            <td>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;">@(l.Title)@if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat" style="position:static;margin-left:8px;">Featured</span></text>}</div>
+                  <div class="small-txt muted">@(l.SubLine) · Posted @(Php.Format(l.PostedDate, "d M Y"))</div></div>
+              </div>
+            </td>
+            <td class="small-txt"><a href="@(Blade.Route("admin.students.show", l.Seller))" style="color:var(--navy);">@(("@" + l.Seller.Username))</a></td>
+            <td class="mono">@(Helpers.Sar(l.Price))</td>
+            <td><span class="pill @(l.StatusPill)">@(l.StatusLabel)</span></td>
+            <td class="mono">@(Helpers.NumberFormat(l.ViewsCount))</td>
+            <td class="mono">@(l.OrderItemsCount)</td>
+            <td><a href="@(Blade.Route("admin.listings.show", l))" style="color:var(--navy);font-weight:600;font-size:13.5px;">@((Php.Truthy(l.WaitingProof) ? "Check proof" : "Review"))</a></td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="8" class="muted">No listings.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (listings.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = listings, ["noun"] = "listings", ["top"] = "22px" })</text>}
+    </div>
+

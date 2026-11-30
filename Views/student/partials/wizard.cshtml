@@ -1,0 +1,19 @@
+ 
+@{
+    dynamic cls = ViewData["cls"];
+    dynamic html = ViewData["html"];
+    dynamic n = ViewData["n"];
+    dynamic num = ViewData["num"];
+    dynamic s = ViewData["s"];
+    dynamic service = ViewData["service"];
+    dynamic step = ViewData["step"];
+    dynamic steps = ViewData["steps"];
+    dynamic t = ViewData["t"];
+}
+ 
+@{
+steps = Php.Dict((1, new object?[] { "Type", "Item or service" }), (2, new object?[] { "Details", "Title, price, condition" }), (3, (Php.Truthy(((service ?? false))) ? new object?[] { "Proof", "Experience evidence" } : new object?[] { "Photos", "At least one photo" })), (4, new object?[] { "Preview", "Check and publish" }));
+html = "";
+foreach (dynamic __s1 in Php.AsKeyed(steps)) { n = __s1.Key; t = __s1.Value[0]; s = __s1.Value[1]; cls = (((n < step)) ? "wz-done" : ((((n == step)) ? "wz-now" : "wz-next"))); num = (((n < step)) ? "<i class=\"bi bi-check-lg\"></i>" : n); html = Php.Str(html) + Php.Str((((((((((("<div class=\"wz\"><span class=\"wz-num " + cls) + "\">") + num) + "</span>") + $"\n") + "          <div><div class=\"wz-txt\">") + t) + "</div><div class=\"small-txt muted\">") + s) + "</div></div></div>")); }
+}
+      <div class="wizard">@Html.Raw(html)</div>

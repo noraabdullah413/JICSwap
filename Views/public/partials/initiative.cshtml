@@ -1,0 +1,28 @@
+ 
+@{
+    dynamic noIndex = ViewData["noIndex"];
+    dynamic num = ViewData["num"];
+}
+      <div class="initiative">
+        <img src="@(Helpers.Asset("img/students-aside.jpg"))" alt="JIC students on campus">
+        <div>
+          @if (!Php.Truthy((noIndex ?? false))) {<text><div class="sec-index"><span class="sec-num">@((num ?? "05"))</span><span class="sec-rule"></span></div></text>}
+          <h2>An initiative of Jubail Industrial College</h2>
+          <p class="sec-sub" style="margin-top:12px;">JIC Swap is hosted and supervised by the college, so students
+             exchange items and services in one official, traceable place instead of scattered group chats.</p>
+          <ul class="check-list">
+            <li><i class="bi bi-check-circle-fill"></i><span>Membership is limited to students with an active
+              <strong>@@jic.edu.sa</strong> email address.</span></li>
+            <li><i class="bi bi-check-circle-fill"></i><span>Hand overs take place at approved campus points: the Library
+              entrance, Building 15 lobby and the Student Services gate.</span></li>
+            <li><i class="bi bi-check-circle-fill"></i><span>Listing, service and user complaints are reviewed by the
+              platform admin, who can warn, remove a listing or block an account.</span></li>
+            <li><i class="bi bi-check-circle-fill"></i><span>The platform funds itself through a 5% service commission
+              and featured listing fees, at no cost to the college.</span></li>
+          </ul>
+          <div style="display:flex;gap:12px;">
+            <a href="@(Blade.Route("pages.policies"))#rules" class="btn-jic">Read the platform rules</a>
+            <a href="mailto:support@@jicswap.jic.edu.sa" class="btn-ghost">Contact the admin</a>
+          </div>
+        </div>
+      </div>

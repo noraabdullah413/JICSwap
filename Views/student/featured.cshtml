@@ -1,0 +1,45 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic payment = ViewData["payment"];
+}
+ 
+
+@{ ViewData["title"] = "Listing featured"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (listing.Reference, Blade.Route("my-listings.show", listing)), ("Feature listing", null)) })}
+
+@{
+l = listing;
+}
+    <div class="modal-veil">
+      <div class="modal-panel" style="width:620px;">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-check-circle-fill" style="color:var(--green);"></i> Listing featured</h4>
+          <span class="ref">@(l.Reference)</span>
+        </div>
+        <div class="panel-body" style="padding:30px 24px;text-align:center;">
+          <span style="width:64px;height:64px;border-radius:50%;background:var(--green-050);border:2px solid var(--green);
+                display:inline-flex;align-items:center;justify-content:center;color:#0A6B3D;font-size:30px;margin-bottom:18px;">
+            <i class="bi bi-star-fill"></i></span>
+          <h3>Your listing is now featured</h3>
+          <p class="muted" style="margin:10px auto 22px;max-width:430px;font-size:14px;">
+            “@(l.Title)” appears at the top of the @(l.Category.CategoryName) results and on the home page
+            until @(Php.Format(l.FeaturedUntil, "d F Y")).</p>
+          <div style="text-align:left;max-width:430px;margin:0 auto;">
+            <div class="panel-row"><span class="muted">Amount paid</span><span class="mono">@(Helpers.Sar(payment.Amount, 2))</span></div>
+            <div class="panel-row"><span class="muted">Payment method</span><span><i class="bi @(Helpers.PayIcon(payment.PaymentMethod))"></i> @(payment.PaymentMethod)</span></div>
+            <div class="panel-row"><span class="muted">Payment reference</span><span class="mono">@(payment.ReferenceNumber)</span></div>
+            <div class="panel-row"><span class="muted">Payment status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = payment.Status }, new Dictionary<string, object?> {  })</div>
+            <div class="panel-row"><span class="muted">Featured until</span><span class="mono">@(Php.Format(l.FeaturedUntil, "d M Y"))</span></div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:26px;">
+            <a href="@(Blade.Route("listings.show", l))" class="btn-jic btn-block btn-lg-jic"><i class="bi bi-eye"></i> View the listing</a>
+            <a href="@(Blade.Route("my-listings.index"))" class="btn-ghost btn-block btn-lg-jic">Back to my listings</a>
+          </div>
+        </div>
+      </div>
+    </div>
+

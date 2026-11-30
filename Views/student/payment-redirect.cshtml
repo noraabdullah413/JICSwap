@@ -1,0 +1,54 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic isOrder = ViewData["isOrder"];
+    dynamic k = ViewData["k"];
+    dynamic listing = ViewData["listing"];
+    dynamic m = ViewData["m"];
+    dynamic payment = ViewData["payment"];
+    dynamic ref_ = ViewData["ref"];
+    dynamic start = ViewData["start"];
+    dynamic v = ViewData["v"];
+}
+ 
+
+@{
+isOrder = (payment.PaymentType == "Order");
+ref_ = (Php.Truthy(isOrder) ? payment.Order.Reference : listing.Reference);
+m = Php.Config(("swap.payment_methods." + payment.PaymentMethod));
+}
+@{ ViewData["title"] = "Secure payment"; }
+@{ ViewData["nav"] = (Php.Truthy(isOrder) ? "browse" : "listings"); }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = (Php.Truthy(isOrder) ? Php.Dict(("Home", Blade.Route("home")), ("Browse", Blade.Route("browse")), (listing.Title, Blade.Route("listings.show", listing)), ("Payment", null)) : Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (listing.Reference, Blade.Route("my-listings.show", listing)), ("Payment", null))) })}
+
+    <div class="modal-veil">
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-shield-lock-fill" style="color:var(--navy);"></i> Secure payment</h4>
+          <span class="ref">@(ref_)</span>
+        </div>
+        <div class="panel-body" style="padding:30px 24px;text-align:center;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:22px;">
+            <span class="pay-logo" style="@(m["logo"])width:54px;height:38px;"><i class="bi @(m["icon"])" style="font-size:19px;"></i></span>
+            <i class="bi bi-arrow-right" style="color:var(--muted);"></i>
+            <span style="border:1px solid var(--line);border-radius:var(--r);padding:9px 16px;font-weight:600;color:var(--navy);">moyasar</span>
+          </div>
+          <h3>Taking you to the secure payment page</h3>
+          <p class="muted" style="margin:10px auto 22px;max-width:420px;font-size:14px;">
+            Your payment of <strong class="mono">@(Helpers.Sar(payment.Amount, 2))</strong> is being processed by Moyasar. Do not close this
+            window or press the back button.</p>
+          <div class="progress-track" style="max-width:420px;margin:0 auto;"><div class="progress-fill" style="width:68%;"></div></div>
+          <div class="small-txt muted mono" style="margin-top:10px;">Step 2 of 3 · Verifying with your bank</div>
+          <div class="alert-jic alert-info" style="margin-top:26px;text-align:left;">
+            <i class="bi bi-info-circle"></i>
+            <div class="small-txt">JIC Swap never stores your card or bank details. Only the payment reference and the
+              result are returned to the platform.</div>
+          </div>
+          <form method="@((((Php.ToLower(start["method"]) == "post")) ? "POST" : "GET"))" action="@(start["action"])" data-sw-autopost="2000">
+            @foreach (dynamic __it1 in Php.AsKeyed(start["fields"])) { k = __it1.Key; v = __it1.Value;<text><input type="hidden" name="@(k)" value="@(v)"></text>}
+            <noscript><button type="submit" class="btn-jic" style="margin-top:18px;">Continue to the payment page</button></noscript>
+          </form>
+        </div>
+      </div>
+    </div>
+

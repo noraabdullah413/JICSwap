@@ -1,0 +1,88 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic draft = ViewData["draft"];
+    dynamic item_ = ViewData["item"];
+    dynamic selected = ViewData["selected"];
+}
+ 
+
+@{ ViewData["title"] = "Post a listing"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My listings"] = Blade.Route("my-listings.index"), ["Post a listing"] = null } })}
+
+@{
+item_ = (selected != "Service");
+}
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">03</span><span class="sec-rule"></span></div>
+          <h1>What are you posting?</h1>
+          <p class="muted" style="margin-top:6px;">Items and services follow a slightly different form, so start by
+             choosing one.</p>
+        </div>
+      </div>
+@await Html.IncludeAsync("student.partials.wizard", new Dictionary<string, object?> { ["step"] = 1 })
+      @if (((!!Php.Truthy(draft["details_ok"]) || !!Php.Truthy(draft["Title"])))) {<text>
+      <div class="alert-jic alert-info" style="margin-bottom:24px;max-width:980px;">
+        <i class="bi bi-journal-text"></i>
+        <div class="small-txt"><strong style="color:#0B5E86;">You have a saved draft@((!!Php.Truthy(draft["Title"]) ? ((": “" + draft["Title"]) + "”") : "")).</strong>
+          Choose the same type to continue it, or <a href="@(Blade.Route("listings.create.cancel"))" style="color:inherit;font-weight:600;" data-sw-confirm="The saved draft and its uploaded files are deleted." data-sw-confirm-title="Discard the draft?" data-sw-confirm-ok="Discard" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-trash">discard the draft</a>.</div>
+      </div>
+      </text>}
+      <form method="POST" action="@(Blade.Route("listings.create.type"))">
+      @Html.AntiForgeryToken()
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:980px;">
+        <label class="type-card @((Php.Truthy(item_) ? "sel" : ""))">
+          <input class="sw-input" type="radio" name="ListingType" value="Item" required @(Php.Truthy(item_) ? "checked" : "") data-sw-label="Continue with an item">
+          <span class="type-icon" style="background:var(--navy);color:#fff;"><i class="bi bi-box-seam"></i></span>
+          <h3>A second hand item</h3>
+          <p class="muted" style="margin-top:8px;font-size:14.5px;">A textbook, a calculator, furniture, lab equipment
+             or anything else you no longer need.</p>
+          <ul class="timeline" style="margin-top:16px;">
+            <li class="tl-item" style="padding-bottom:10px;"><span class="tl-dot @((Php.Truthy(item_) ? "" : "open"))"></span>
+              <div class="tl-body small-txt">You set a price and a condition</div></li>
+            <li class="tl-item" style="padding-bottom:10px;"><span class="tl-dot @((Php.Truthy(item_) ? "" : "open"))"></span>
+              <div class="tl-body small-txt">At least one photo is required</div></li>
+            <li class="tl-item"><span class="tl-dot @((Php.Truthy(item_) ? "" : "open"))"></span>
+              <div class="tl-body small-txt">The item is reserved once you accept a request</div></li>
+          </ul>
+          <span class="pill pill-confirmed sw-sel-pill" style="margin-top:16px;">Selected</span>
+        </label>
+        <label class="type-card @((Php.Truthy(item_) ? "" : "sel"))">
+          <input class="sw-input" type="radio" name="ListingType" value="Service" required @(!Php.Truthy(item_) ? "checked" : "") data-sw-label="Continue with a service">
+          <span class="type-icon" style="background:var(--purple-050);color:#4B2A9B;"><i class="bi bi-easel"></i></span>
+          <h3>A student service</h3>
+          <p class="muted" style="margin-top:8px;font-size:14.5px;">Tutoring, design work, technical help or any skill
+             you can offer to other students.</p>
+          <ul class="timeline" style="margin-top:16px;">
+            <li class="tl-item" style="padding-bottom:10px;"><span class="tl-dot @((Php.Truthy(item_) ? "open" : ""))"></span>
+              <div class="tl-body small-txt">You set a price per session or per piece of work</div></li>
+            <li class="tl-item" style="padding-bottom:10px;"><span class="tl-dot @((Php.Truthy(item_) ? "open" : ""))"></span>
+              <div class="tl-body small-txt">A proof of experience is required</div></li>
+            <li class="tl-item"><span class="tl-dot @((Php.Truthy(item_) ? "open" : ""))"></span>
+              <div class="tl-body small-txt">The service stays available for many bookings</div></li>
+          </ul>
+          <span class="pill pill-confirmed sw-sel-pill" style="margin-top:16px;">Selected</span>
+        </label>
+      </div>
+      @if (Blade.HasError("ListingType")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("ListingType"))</div></text>}
+      <div style="display:flex;gap:12px;margin-top:28px;">
+        <button type="submit" class="btn-jic btn-lg-jic"><span data-sw-typebtn>@((Php.Truthy(item_) ? "Continue with an item" : "Continue with a service"))</span> <i class="bi bi-arrow-right"></i></button>
+        <a href="@(Blade.Route("my-listings.index"))" class="btn-ghost btn-lg-jic">Cancel</a>
+      </div>
+      </form>
+    </div>
+@section scripts {
+<script>
+document.addEventListener('change', function (e) {
+  if (e.target.name !== 'ListingType') return;
+  var s = document.querySelector('[data-sw-typebtn]'); if (s) s.textContent = e.target.getAttribute('data-sw-label');
+  document.querySelectorAll('input[name=ListingType]').forEach(function (r) {
+    r.closest('.type-card').querySelectorAll('.tl-dot').forEach(function (d) { d.classList.toggle('open', !r.checked); });
+  });
+});
+</script>
+}
+

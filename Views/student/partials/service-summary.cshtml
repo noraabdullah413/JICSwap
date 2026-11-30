@@ -1,0 +1,40 @@
+ 
+@{
+    dynamic cat = ViewData["cat"];
+    dynamic d = ViewData["d"];
+    dynamic files = ViewData["files"];
+    dynamic price = ViewData["price"];
+    dynamic ready = ViewData["ready"];
+    dynamic samples = ViewData["samples"];
+    dynamic unit = ViewData["unit"];
+}
+ 
+@{
+price = (((((Php.IsNumeric(Php.Coalesce((Func<object?>)(() => d["Price"]), null)) && ((d["Price"] >= 1)))) && ((d["Price"] <= 20000)))) ? Php.ToFloat(d["Price"]) : 0);
+cat = Blade.Find<Category>(Php.Coalesce((Func<object?>)(() => d["CategoryID"]), 0));
+unit = Php.Config(("swap.price_units." + (Php.Coalesce((Func<object?>)(() => d["PriceUnit"]), "Hour"))), "hour");
+samples = Php.Count(Php.Where(Php.Collect(Php.Coalesce((Func<object?>)(() => d["proof_files"]), new PhpArray())), "image", true));
+files = Php.Count(Php.Coalesce((Func<object?>)(() => d["proof_files"]), new PhpArray()));
+}
+          <div class="panel">
+            <div class="panel-head"><h4>Listing summary</h4>@if (Php.Truthy((ready ?? false))) {<text><span class="pill pill-confirmed">Ready to publish</span></text>} else {<text><span class="pill pill-cancelled">Draft</span></text>}</div>
+            <div class="panel-body">
+              <div style="height:110px;background:var(--purple-050);border:1px solid #DCCBFF;border-radius:var(--r);
+                   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#4B2A9B;margin-bottom:14px;">
+                <i class="bi @(Helpers.CategoryIcon(cat?.CategoryName))" style="font-size:26px;"></i>
+                <span class="eyebrow">Service · <span data-sw-out="category">@(Php.Coalesce((Func<object?>)(() => cat?.CategoryName), "Not set"))</span></span>
+              </div>
+              <div class="panel-row"><span class="muted">Title</span><span style="text-align:right;max-width:190px;" data-sw-out="title">@(((((Php.Coalesce((Func<object?>)(() => d["Title"]), "")) != "")) ? d["Title"] : "Not set yet"))</span></div>
+              <div class="panel-row"><span class="muted">Category</span><span data-sw-out="category">@(Php.Coalesce((Func<object?>)(() => cat?.CategoryName), "Not set"))</span></div>
+              <div class="panel-row"><span class="muted">Price</span><span class="mono" data-sw-out="price">@(Helpers.Sar(price, 2)) / @(unit)</span></div>
+              <div class="panel-row"><span class="muted">Availability</span><span class="small-txt">@(ListingWizard.ShortAvailability(d))</span></div>
+              <div class="panel-row"><span class="muted">Proof of experience</span>@if (Php.Truthy(files)) {<text><span class="pill pill-completed">@((Php.Truthy(samples) ? ((samples + " ") + ((((samples == 1)) ? "sample" : "samples"))) : ((files + " ") + ((((files == 1)) ? "file" : "files")))))</span></text>} else {<text><span class="pill pill-failed">Missing</span></text>}</div>
+              <div class="panel-row"><span class="muted">Your earnings</span>
+                <span class="mono" style="color:var(--navy);font-weight:600;" data-sw-out="earnings">@(Helpers.Sar(Helpers.Earnings(price), 2)) / @(unit)</span></div>
+              <div class="alert-jic alert-info" style="margin-top:14px;">
+                <i class="bi bi-percent"></i>
+                <div class="small-txt">JIC Swap keeps a 5% service commission (<span data-sw-out="commission">@(Helpers.Sar(Helpers.Commission(price), 2))</span>) on each completed booking.</div>
+              </div>
+@RenderSection("summary_buttons", required: false)
+            </div>
+          </div>

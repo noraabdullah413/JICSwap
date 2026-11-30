@@ -1,0 +1,38 @@
+ 
+@{
+    dynamic cur = ViewData["cur"];
+    dynamic last = ViewData["last"];
+    dynamic n = ViewData["n"];
+    dynamic noun = ViewData["noun"];
+    dynamic p = ViewData["p"];
+    dynamic pages = ViewData["pages"];
+    dynamic paginator = ViewData["paginator"];
+    dynamic prev = ViewData["prev"];
+    dynamic top = ViewData["top"];
+}
+ 
+@{
+p = paginator;
+last = p.LastPage();
+cur = p.CurrentPage();
+pages = Php.Values(Php.Sort(Php.Unique(Php.Filter(Php.Collect(new object?[] { 1, 2, 3, (cur - 1), cur, (cur + 1), last }), ((Php.PhpFn)(__a => { dynamic _n = Php.Arg(__a, 0); return (((_n >= 1)) && ((_n <= last))); }))))));
+}
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:@((top ?? "28px"));">
+        <span class="small-txt muted">Showing @((Php.Truthy(p.Total()) ? ((p.FirstItem() + " – ") + p.LastItem()) : "0")) of @(Helpers.NumberFormat(p.Total())) @(noun)</span>
+        @if (((last > 1))) {<text>
+        <div style="display:flex;gap:8px;align-items:center;">
+          @if (p.OnFirstPage()) {<text><span class="btn-ghost btn-sm-jic btn-disabled"><i class="bi bi-chevron-left"></i></span></text>} else {<text><a href="@(p.PreviousPageUrl())" class="btn-ghost btn-sm-jic" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a></text>}
+          @{
+prev = 0;
+}
+          @foreach (dynamic __it1 in Php.Iter(pages)) { n = __it1;<text>
+            @if ((((n - prev) > 1))) {<text><span class="small-txt muted">…</span></text>}
+            @if (((n == cur))) {<text><span class="btn-jic btn-sm-jic">@(n)</span></text>} else {<text><a href="@(p.Url(n))" class="btn-ghost btn-sm-jic">@(n)</a></text>}
+            @{
+prev = n;
+}
+          </text>}
+          @if (p.HasMorePages()) {<text><a href="@(p.NextPageUrl())" class="btn-ghost btn-sm-jic" aria-label="Next page"><i class="bi bi-chevron-right"></i></a></text>} else {<text><span class="btn-ghost btn-sm-jic btn-disabled"><i class="bi bi-chevron-right"></i></span></text>}
+        </div>
+        </text>}
+      </div>

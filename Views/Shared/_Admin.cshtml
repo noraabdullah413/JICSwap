@@ -1,0 +1,42 @@
+ 
+@{
+    dynamic admin = ViewData["admin"];
+    dynamic hdrAdminTasks = ViewData["hdrAdminTasks"];
+    dynamic nav = ViewData["nav"];
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+@await Html.IncludeAsync("partials.head", new Dictionary<string, object?> { ["shell"] = "sw-app" })
+@await RenderSectionAsync("head", required: false)
+</head>
+<body>
+@{
+nav = Php.Trim((ViewData["nav"] ?? ""));
+}
+@await Html.IncludeAsync("partials.utility-bar")
+    <div class="app-header">
+      <button type="button" class="md-burger" data-md-toggle aria-label="Menu" aria-expanded="false"><i class="bi bi-list"></i></button>
+      <div class="brand-mark">
+        <a href="@(Blade.Route("admin.dashboard"))"><img src="@(Helpers.Asset("img/jicswap-logo.png"))" alt="JIC Swap"></a>
+        <div class="brand-sub">Admin<br>panel</div>
+      </div>
+      <nav class="app-nav"><a href="@(Blade.Route("admin.dashboard"))" class="@((((nav == "dashboard")) ? "active" : ""))">Dashboard</a><a href="@(Blade.Route("admin.students.index"))" class="@((((nav == "students")) ? "active" : ""))">Students</a><a href="@(Blade.Route("admin.listings.index"))" class="@((((nav == "listings")) ? "active" : ""))">Listings</a><a href="@(Blade.Route("admin.purchases.index"))" class="@((((nav == "purchases")) ? "active" : ""))">Purchases</a><a href="@(Blade.Route("admin.complaints.index"))" class="@((((nav == "complaints")) ? "active" : ""))">Complaints</a><a href="@(Blade.Route("admin.returns.index"))" class="@((((nav == "returns")) ? "active" : ""))">Returns</a></nav>
+      <div class="header-right">
+        <a href="@(Blade.Route("admin.dashboard"))" class="icon-btn" aria-label="Open tasks"><i class="bi bi-bell"></i>@if (((hdrAdminTasks > 0))) {<text><span class="dot-badge">@((((hdrAdminTasks > 9)) ? "9+" : hdrAdminTasks))</span></text>}</a>
+        <span class="user-chip" data-sw-menu="userMenu"><span class="avatar">@(admin.Initials)</span>
+          <span style="font-size:13.5px;line-height:1.3;">@(admin.ShortName)<br><span class="muted" style="font-size:12px;">Admin</span></span>
+          <i class="bi bi-chevron-down" style="font-size:12px;color:var(--muted);"></i>
+          <div class="sw-menu" id="userMenu" hidden>
+            <a href="@(Blade.Route("admin.categories.index"))"><i class="bi bi-tags"></i> Categories</a>
+            <a href="@(Blade.Route("admin.announcements.index"))"><i class="bi bi-megaphone"></i> Announcements</a>
+            <a href="@(Blade.Route("admin.reports"))"><i class="bi bi-bar-chart"></i> Reports</a>
+            <hr>
+            @await Html.IncludeAsync("partials.logout-form", new Dictionary<string, object?> { ["action"] = Blade.Route("admin.logout") })
+          </div></span>
+      </div>
+    </div>@if (IsSectionDefined("crumbs")) {<text><div class="breadcrumb-jic">@RenderSection("crumbs", required: false)</div></text>}
+@RenderBody()
+@await RenderSectionAsync("scripts", required: false)
+</body>
+</html>

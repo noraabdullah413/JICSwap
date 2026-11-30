@@ -1,0 +1,66 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic l = ViewData["l"];
+    dynamic listings = ViewData["listings"];
+    dynamic mine = ViewData["mine"];
+    dynamic reviews = ViewData["reviews"];
+    dynamic stats = ViewData["stats"];
+    dynamic student = ViewData["student"];
+}
+ 
+
+@{ ViewData["title"] = ("@" + student.Username); }
+@{ ViewData["nav"] = "browse"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("Browse", Blade.Route("browse")), (("@" + student.Username), null)) })}
+
+    <div class="page-body">
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="page-head" style="margin-bottom:20px;">
+            <div>
+              <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+              <h1>@(student.ShortName) <span class="muted" style="font-size:20px;font-weight:500;">@(("@" + student.Username))</span></h1>
+              <p class="muted" style="margin-top:6px;">@(Php.Count(listings)) available @((((Php.Count(listings) == 1)) ? "listing" : "listings"))</p>
+            </div>
+          </div>
+          @if (Php.IsEmpty(listings)) {<text>
+          <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-shop"></i></div>
+            <h3>No available listings</h3>
+            <p class="muted" style="margin:10px auto 0;max-width:460px;">This student has nothing for sale at the moment.</p>
+          </div>
+          </text>} else {<text>
+          <div class="results-grid" style="grid-template-columns:repeat(2,1fr);">
+            @foreach (dynamic __it1 in Php.Iter(listings)) { l = __it1;<text>
+            @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = l, ["stats"] = stats }, new Dictionary<string, object?> {  })
+            </text>}
+          </div>
+          </text>}
+@await Html.IncludeAsync("student.partials.reviews", new Dictionary<string, object?> { ["reviews"] = reviews, ["stats"] = stats })
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>@((Php.Truthy(mine) ? "Your public profile" : "Seller"))</h4></div>
+            <div class="panel-body">
+              <div style="display:flex;gap:13px;align-items:center;">
+                @if (Php.Truthy(student.AvatarUrl)) {<text><img src="@(student.AvatarUrl)" alt="@(student.ShortName)" class="avatar" style="width:46px;height:46px;object-fit:cover;"></text>} else {<text><span class="avatar" style="width:46px;height:46px;font-size:16px;">@(student.Initials)</span></text>}
+                <div>
+                  <div style="font-weight:600;">@(student.ShortName) <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + student.Username))</span></div>
+                  <div class="small-txt muted">@(student.Major)</div>
+                </div>
+              </div>
+              <div class="panel-row" style="margin-top:14px;"><span class="muted">Seller rating</span>
+                <span class="rating"><i class="bi bi-star-fill"></i>@((((stats["rating"] != null)) ? Helpers.NumberFormat(stats["rating"], 1) : "-")) <span class="muted">(@(stats["reviews"]) @((((stats["reviews"] == 1)) ? "review" : "reviews")))</span></span></div>
+              <div class="panel-row"><span class="muted">Member since</span><span class="mono">@(Php.Format(student.JoinDate, "M Y"))</span></div>
+              <div class="panel-row"><span class="muted">Completed sales</span><span class="mono">@(stats["sales"])</span></div>
+              @if (!Php.Truthy(mine)) {<text>
+              <a href="@(Blade.Route("complaints.create", new Dictionary<string, object?> { ["type"] = "User", ["student"] = student.Username }))" class="btn-ghost btn-block" style="margin-top:16px;"><i class="bi bi-flag"></i> Submit a complaint about this student</a>
+              </text>}
+            </div>
+          </div>
+@await Html.IncludeAsync("student.partials.safe-rules")
+        </div>
+      </div>
+    </div>
+

@@ -1,0 +1,27 @@
+ 
+@{
+    dynamic attributes = ViewData["attributes"];
+    dynamic cardStyle = ViewData["cardStyle"];
+    dynamic checked_ = ViewData["checked"] ?? false;
+    dynamic icon = ViewData["icon"];
+    dynamic logo = ViewData["logo"];
+    dynamic name = ViewData["name"];
+    dynamic required = ViewData["required"] ?? true;
+    dynamic selectedPill = ViewData["selectedPill"] ?? false;
+    dynamic slot = ViewData["slot"];
+    dynamic sub = ViewData["sub"];
+    dynamic title = ViewData["title"];
+    dynamic titleSize = ViewData["titleSize"] ?? "14.5px";
+    dynamic value = ViewData["value"];
+}
+ 
+
+<label class="pay-card @((Php.Truthy(checked_) ? "sel" : ""))"@if (Php.Truthy(cardStyle)) {<text> style="@(cardStyle)"</text>}>
+            <input class="sw-input" type="radio" name="@(name)" value="@(value)" @if (Php.Truthy(required)) {<text> required </text>} @(Php.Truthy(checked_) ? "checked" : "") @(attributes)>
+            <span class="radio"></span>
+            @if (Php.Truthy(icon)) {<text><span class="pay-logo" style="@(logo)"><i class="bi @(icon)"></i></span>
+            </text>}<div><div style="font-weight:600;font-size:@(titleSize);">@(title)</div>@if (Php.Truthy(sub)) {<text>
+              <div class="small-txt muted">@(sub)</div></text>}</div>
+            @if (Php.Truthy(selectedPill)) {<text><span class="pill pill-confirmed sw-sel-pill" style="margin-left:auto;">Selected</span></text>}
+            @(slot)
+</label>

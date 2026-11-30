@@ -1,0 +1,32 @@
+ 
+@{
+    dynamic countLabel = ViewData["countLabel"];
+    dynamic heading = ViewData["heading"];
+    dynamic listing = ViewData["listing"];
+    dynamic mine = ViewData["mine"];
+    dynamic s = ViewData["s"];
+    dynamic sellerStats = ViewData["sellerStats"];
+}
+ 
+@{
+s = listing.Seller;
+}
+        <div class="panel" style="margin-top:20px;">
+          <div class="panel-head"><h4>@(heading)</h4></div>
+          <div class="panel-body">
+            <div style="display:flex;gap:13px;align-items:center;">
+              <span class="avatar" style="width:46px;height:46px;font-size:16px;">@(s.Initials)</span>
+              <div>
+                <div style="font-weight:600;"><a href="@(Blade.Route("profile.public", s.Username))" style="color:inherit;text-decoration:none;">@(s.ShortName)</a> <span class="muted" style="font-weight:400;font-size:13px;">@(("@" + s.Username))</span></div>
+                <div class="small-txt muted">@(s.Major)</div>
+              </div>
+            </div>
+            <div class="panel-row" style="margin-top:14px;"><span class="muted">@((listing.IsService() ? "Rating" : "Seller rating"))</span>
+              <span class="rating"><i class="bi bi-star-fill"></i>@((((sellerStats["rating"] != null)) ? Helpers.NumberFormat(sellerStats["rating"], 1) : "-")) <span class="muted">(@(sellerStats["reviews"]) @((((sellerStats["reviews"] == 1)) ? "review" : "reviews")))</span></span></div>
+            @if (!listing.IsService()) {<text><div class="panel-row"><span class="muted">Member since</span><span class="mono">@(Php.Format(s.JoinDate, "M Y"))</span></div></text>}
+            <div class="panel-row"><span class="muted">@(countLabel)</span><span class="mono">@(sellerStats["sales"])</span></div>
+            @if (!Php.Truthy(mine)) {<text>
+            <a href="@(Blade.Route("messages.show", new object?[] { listing.ListingID, s.StudentID }))" class="btn-ghost btn-block" style="margin-top:16px;"><i class="bi bi-chat-left-text"></i> Chat with @((listing.IsService() ? "the provider" : "seller"))</a>
+            </text>}
+          </div>
+        </div>

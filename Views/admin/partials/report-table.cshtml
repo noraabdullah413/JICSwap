@@ -1,0 +1,93 @@
+ 
+@{
+    dynamic c = ViewData["c"];
+    dynamic categories = ViewData["categories"];
+    dynamic cls = ViewData["cls"];
+    dynamic complaints = ViewData["complaints"];
+    dynamic f = ViewData["f"];
+    dynamic featured = ViewData["featured"];
+    dynamic i = ViewData["i"];
+    dynamic key = ViewData["key"];
+    dynamic m = ViewData["m"];
+    dynamic returns = ViewData["returns"];
+    dynamic s = ViewData["s"];
+    dynamic sales = ViewData["sales"];
+    dynamic sellers = ViewData["sellers"];
+    dynamic t = ViewData["t"];
+}
+ 
+@{
+cls = (cls ?? "data-table");
+}
+@switch (key) {
+case "sales": {<text>
+      <table class="@(cls)">
+        <thead><tr><th>Month</th><th class="num">Completed sales</th><th class="num">Sales amount</th><th class="num">Commission (5%)</th><th class="num">Seller earnings</th></tr></thead>
+        <tbody>
+          @if (Php.Count(sales["months"]) > 0) { foreach (dynamic __it1 in Php.Iter(sales["months"])) { m = __it1;<text>
+          <tr><td>@(Php.Format(Php.CarbonCreateFromFormat("Y-m", m.M), "F Y"))</td><td class="mono num">@(m.N)</td><td class="mono num">@(Helpers.Sar(m.Gross, 2))</td><td class="mono num">@(Helpers.Sar(m.Commission, 2))</td><td class="mono num">@(Helpers.Sar((m.Gross - m.Commission), 2))</td></tr>
+          </text>} } else {<text>
+          <tr><td colspan="5" class="muted">No completed sales in this period.</td></tr>
+          </text>}
+          @if (Php.Truthy(sales["n"])) {<text><tr style="font-weight:700;"><td>Total</td><td class="mono num">@(sales["n"])</td><td class="mono num">@(Helpers.Sar(sales["gross"], 2))</td><td class="mono num">@(Helpers.Sar(sales["commission"], 2))</td><td class="mono num">@(Helpers.Sar((sales["gross"] - sales["commission"]), 2))</td></tr></text>}
+        </tbody>
+      </table>
+</text>break; }
+case "featured": {<text>
+      <table class="@(cls)">
+        <thead><tr><th>Payment reference</th><th>Listing</th><th>Method</th><th>Paid on</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          @if (Php.Count(featured["rows"]) > 0) { foreach (dynamic __it1 in Php.Iter(featured["rows"])) { f = __it1;<text>
+          <tr><td class="mono">@(f.ReferenceNumber)</td><td>@(f.Title) <span class="mono muted" style="font-size:12px;">@(Php.Sprintf("LST-%s-%04d", Php.Format(Php.CarbonParse(f.PostedDate), "Y"), f.ListingID))</span></td><td>@(f.PaymentMethod)</td><td class="mono">@(Php.Format(Php.CarbonParse(f.PaymentDate), "d M Y"))</td><td class="mono num">@(Helpers.Sar(f.Amount, 2))</td></tr>
+          </text>} } else {<text>
+          <tr><td colspan="5" class="muted">No featured fees paid in this period.</td></tr>
+          </text>}
+          @if (Php.Truthy(featured["n"])) {<text><tr style="font-weight:700;"><td colspan="4">Total (@(featured["n"]) fees)</td><td class="mono num">@(Helpers.Sar(featured["sum"], 2))</td></tr></text>}
+        </tbody>
+      </table>
+</text>break; }
+case "sellers": {<text>
+      <table class="@(cls)">
+        <thead><tr><th style="width:50px;">Rank</th><th>Seller</th><th>Major</th><th class="num">Rating</th><th class="num">Reviews</th></tr></thead>
+        <tbody>
+          @if (Php.Count(sellers) > 0) { foreach (dynamic __it1 in Php.AsKeyed(sellers)) { i = __it1.Key; s = __it1.Value;<text>
+          <tr><td class="mono">@((i + 1))</td><td><strong>@(s.FirstName) @(s.LastName)</strong> <span class="muted">@(("@" + s.Username))</span></td><td>@(s.Major)</td><td class="mono num">@(Helpers.NumberFormat(s.Rating, 1)) ★</td><td class="mono num">@(s.Reviews)</td></tr>
+          </text>} } else {<text>
+          <tr><td colspan="5" class="muted">No reviews in this period.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+</text>break; }
+case "categories": {<text>
+      <table class="@(cls)">
+        <thead><tr><th>Category</th><th>Type</th><th class="num">Listings posted</th><th class="num">Orders</th><th class="num">Completed sales</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(categories)) { c = __it1;<text>
+          <tr><td><strong>@(c.CategoryName)</strong></td><td>@(c.CategoryType)</td><td class="mono num">@(c.Posted)</td><td class="mono num">@(c.Orders)</td><td class="mono num">@(Helpers.Sar(c.Sales, 2))</td></tr>
+          </text>}
+        </tbody>
+      </table>
+</text>break; }
+case "complaints": {<text>
+      <table class="@(cls)">
+        <thead><tr><th>Group</th><th class="num">Pending</th><th class="num">Under review</th><th class="num">Resolved</th><th class="num">Dismissed</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          <tr><td><strong>All complaints</strong></td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Pending"]), 0))</td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Under Review"]), 0))</td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Resolved"]), 0))</td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Dismissed"]), 0))</td><td class="mono num">@(complaints["total"])</td></tr>
+          @foreach (dynamic __it1 in Php.Iter(new object?[] { "Listing", "Service", "User" })) { t = __it1;<text>
+          <tr><td>About a @(Php.ToLower((((t == "User")) ? "student" : t)))</td><td colspan="4" class="muted">-</td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => complaints["byType"][t]), 0))</td></tr>
+          </text>}
+        </tbody>
+      </table>
+</text>break; }
+case "returns": {<text>
+      <table class="@(cls)">
+        <thead><tr><th>Status</th><th class="num">Requests</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(new object?[] { "Pending", "Approved", "Rejected" })) { s = __it1;<text>
+          <tr><td>@(s)</td><td class="mono num">@(Php.Coalesce((Func<object?>)(() => returns["byStatus"][s]), 0))</td></tr>
+          </text>}
+          <tr style="font-weight:700;"><td>Total · amount refunded @(Helpers.Sar(returns["refunded"], 2))</td><td class="mono num">@(returns["total"])</td></tr>
+        </tbody>
+      </table>
+</text>break; }
+}

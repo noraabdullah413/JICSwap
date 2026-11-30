@@ -1,0 +1,30 @@
+ 
+@{
+    dynamic attributes = ViewData["attributes"];
+    dynamic errorKey = ViewData["errorKey"];
+    dynamic fieldStyle = ViewData["fieldStyle"];
+    dynamic help = ViewData["help"];
+    dynamic id = ViewData["id"];
+    dynamic key = ViewData["key"];
+    dynamic label = ViewData["label"];
+    dynamic name = ViewData["name"];
+    dynamic slot = ViewData["slot"];
+    dynamic type = ViewData["type"] ?? "text";
+    dynamic value = ViewData["value"];
+}
+ 
+
+@{
+id = (id ?? Php.StrReplace(new object?[] { "[", "]", "." }, new object?[] { "_", "", "_" }, name));
+key = (errorKey ?? Php.StrReplace(new object?[] { "[", "]" }, new object?[] { ".", "" }, name));
+}
+<div class="field"@if (Php.Truthy(fieldStyle)) {<text> style="@(fieldStyle)"</text>}>
+  <label class="form-label-jic" for="@(id)">@(label)</label>
+  @if (((Php.Trim(slot) != ""))) {<text>
+  @(slot)
+  </text>} else {<text>
+  <input id="@(id)" name="@(name)" type="@(type)" @(attributes.Class(Php.Dict((null, "input-jic"), ("input-error", Blade.HasError(key))))) value="@((((type == "password")) ? "" : Blade.Old(key, value)))">
+  </text>}
+  @if (Blade.HasError(key)) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError(key))</div></text>}
+  @if (Php.Truthy(help)) {<text><div class="help-txt">@(help)</div></text>}
+</div>

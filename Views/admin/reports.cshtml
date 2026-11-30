@@ -1,0 +1,92 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic categories = ViewData["categories"];
+    dynamic complaints = ViewData["complaints"];
+    dynamic desc = ViewData["desc"];
+    dynamic featured = ViewData["featured"];
+    dynamic from = ViewData["from"];
+    dynamic head = ViewData["head"];
+    dynamic icon = ViewData["icon"];
+    dynamic k = ViewData["k"];
+    dynamic key = ViewData["key"];
+    dynamic label = ViewData["label"];
+    dynamic name = ViewData["name"];
+    dynamic period = ViewData["period"];
+    dynamic preset = ViewData["preset"];
+    dynamic presets = ViewData["presets"];
+    dynamic reports = ViewData["reports"];
+    dynamic returns = ViewData["returns"];
+    dynamic sales = ViewData["sales"];
+    dynamic sellers = ViewData["sellers"];
+    dynamic to = ViewData["to"];
+    dynamic topCat = ViewData["topCat"];
+}
+ 
+
+@{ ViewData["title"] = "Reports"; }
+@{ ViewData["nav"] = "more"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Reports"] = null } })}
+@{
+period = new Dictionary<string, object?> { ["from"] = Php.Format(from, "Y-m-d"), ["to"] = Php.Format(to, "Y-m-d") };
+presets = new Dictionary<string, object?> { ["month"] = "This month", ["last-month"] = "Last month", ["30d"] = "Last 30 days", ["semester"] = "Semester 481", ["year"] = "This year" };
+topCat = Php.First(Php.SortByDesc(categories, "orders"));
+head = new Dictionary<string, object?> { ["sales"] = new object?[] { Helpers.Sar(sales["commission"], 2), (((sales["n"] + " sales · ") + Helpers.Sar(sales["gross"], 2)) + " sold") }, ["featured"] = new object?[] { Helpers.Sar(featured["sum"], 2), (featured["n"] + " fees paid") }, ["sellers"] = new object?[] { (Php.Count(sellers) + " sellers"), (Php.Truthy(Php.First(sellers)) ? (((("Top: " + Php.First(sellers).FirstName) + " · ") + Helpers.NumberFormat(Php.First(sellers).Rating, 1)) + " ★") : "No reviews") }, ["categories"] = new object?[] { Php.Coalesce((Func<object?>)(() => topCat?.CategoryName), "-"), (Php.Truthy(topCat) ? (topCat.Orders + " orders in the period") : "") }, ["complaints"] = new object?[] { (complaints["total"] + " complaints"), ((((Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Pending"]), 0)) + (Php.Coalesce((Func<object?>)(() => complaints["byStatus"]["Under Review"]), 0)))) + " still open") }, ["returns"] = new object?[] { (returns["total"] + " returns"), (Helpers.Sar(returns["refunded"], 2) + " refunded") } };
+}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">09</span><span class="sec-rule"></span></div>
+          <h1>Reports</h1>
+          <p class="muted" style="margin-top:6px;">Period: <strong style="color:var(--ink);">@(Php.Format(from, "d M Y")) - @(Php.Format(to, "d M Y"))</strong> · @((Php.DiffInDays(from, to) + 1)) days</p>
+        </div>
+        <a href="@(Blade.Route("admin.reports.print", period))" target="_blank" rel="noopener" class="btn-jic"><i class="bi bi-printer"></i> Print the full report</a>
+      </div>
+
+      <form class="rep-filter" method="get" action="@(Blade.Route("admin.reports"))">
+        <div style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:12px;"><i class="bi bi-calendar-range"></i> Period</div>
+        <div class="rep-presets">
+          @foreach (dynamic __it1 in Php.AsKeyed(presets)) { k = __it1.Key; label = __it1.Value;<text>
+          <a href="@(Blade.Route("admin.reports", new Dictionary<string, object?> { ["preset"] = k }))" class="@((((preset == k)) ? "on" : ""))">@(label)</a>
+          </text>}
+        </div>
+        <div class="rep-dates">
+          <div class="field"><label class="form-label-jic" for="from">From</label><input id="from" class="input-jic @if (Blade.HasError("from")) {<text> input-error </text>}" type="date" name="from" value="@(period["from"])" max="@(Php.Format(Php.Today(), "Y-m-d"))" required></div>
+          <div class="field"><label class="form-label-jic" for="to">To</label><input id="to" class="input-jic @if (Blade.HasError("to")) {<text> input-error </text>}" type="date" name="to" value="@(period["to"])" max="@(Php.Format(Php.Today(), "Y-m-d"))" required></div>
+          <button type="submit" class="btn-jic"><i class="bi bi-funnel"></i> Apply the custom period</button>
+        </div>
+        @if (Blade.AnyError()) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError())</div></text>}
+      </form>
+
+      <div class="rep-cards">
+        @foreach (dynamic __it1 in Php.AsKeyed(reports)) { key = __it1.Key; name = __it1.Value[0]; desc = __it1.Value[1]; icon = __it1.Value[2];<text>
+        <div class="rep-card sw-reveal">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="dash-kpi-icon" style="background:var(--navy-050);color:var(--navy);width:42px;height:42px;font-size:19px;"><i class="bi @(icon)"></i></span>
+            <h4>@(name)</h4>
+          </div>
+          <div><div class="rep-num">@(head[key][0])</div><div class="small-txt muted">@(head[key][1])</div></div>
+          <p>@(desc)</p>
+          <div class="rep-actions">
+            <a href="#@(key)" class="btn-ghost btn-sm-jic"><i class="bi bi-eye"></i> View</a>
+            <a href="@(Blade.Route("admin.reports.print", (period + new Dictionary<string, object?> { ["report"] = key })))" target="_blank" rel="noopener" class="btn-ghost btn-sm-jic"><i class="bi bi-printer"></i> Print</a>
+          </div>
+        </div>
+        </text>}
+      </div>
+
+      @foreach (dynamic __it1 in Php.AsKeyed(reports)) { key = __it1.Key; name = __it1.Value[0]; desc = __it1.Value[1]; icon = __it1.Value[2];<text>
+      <div class="panel rep-section" id="@(key)" style="margin-bottom:22px;">
+        <div class="panel-head"><h4><i class="bi @(icon)"></i> @(name)</h4>
+          <a href="@(Blade.Route("admin.reports.print", (period + new Dictionary<string, object?> { ["report"] = key })))" target="_blank" rel="noopener" class="btn-ghost btn-sm-jic"><i class="bi bi-printer"></i> Print this report</a></div>
+        <div class="panel-body">
+          <p class="small-txt muted" style="margin-bottom:14px;">@(desc)</p>
+          <div class="md-table-scroll">
+@await Html.IncludeAsync("admin.partials.report-table", new Dictionary<string, object?> { ["key"] = key })
+          </div>
+        </div>
+      </div>
+      </text>}
+    </div>
+

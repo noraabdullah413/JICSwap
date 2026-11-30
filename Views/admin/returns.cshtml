@@ -1,0 +1,66 @@
+ 
+@{ Layout = "~/Views/Shared/_Admin.cshtml"; }
+@{
+    dynamic counts = ViewData["counts"];
+    dynamic l = ViewData["l"];
+    dynamic o = ViewData["o"];
+    dynamic r = ViewData["r"];
+    dynamic returns = ViewData["returns"];
+    dynamic status = ViewData["status"];
+    dynamic t = ViewData["t"];
+}
+ 
+
+@{ ViewData["title"] = "Returns"; }
+@{ ViewData["nav"] = "returns"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Admin"] = Blade.Route("admin.dashboard"), ["Returns"] = null } })}
+
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">06</span><span class="sec-rule"></span></div>
+          <h1>Returns and refunds</h1>
+          <p class="muted" style="margin-top:6px;">Return requests sent within 3 days of a completed purchase. Approve with a refund amount or reject with a reason.</p>
+        </div>
+      </div>
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.Iter(JicSwap.Controllers.Admin.ReturnController.TABS)) { t = __it1;<text>
+        <a href="@(Blade.Route("admin.returns.index", new Dictionary<string, object?> { ["status"] = t }))" class="tab @((((status == t)) ? "active" : ""))">@(t) <span class="mono">@(Php.Coalesce((Func<object?>)(() => counts[t]), 0))</span></a>
+        </text>}
+      </div>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Purchase and reason</th><th style="width:120px;">Buyer</th><th style="width:120px;">Seller</th>
+          <th style="width:110px;">Amount</th><th style="width:110px;">Requested</th><th style="width:120px;">Status</th><th style="width:100px;">Action</th></tr></thead>
+        <tbody>
+          @if (Php.Count(returns) > 0) { foreach (dynamic __it1 in Php.Iter(returns)) { r = __it1;<text>
+          @{
+o = r.Order;
+l = o.Listing;
+}
+          <tr>
+            <td class="mono">@(r.Reference)</td>
+            <td>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;">@(o.Reference) · @(l.Title)</div>
+                  <div class="small-txt muted">@(Str.Limit(r.Reason, 80))</div></div>
+              </div>
+            </td>
+            <td class="small-txt">@(("@" + o.Buyer.Username))</td>
+            <td class="small-txt">@(("@" + l.Seller.Username))</td>
+            <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+            <td class="mono small-txt">@(Php.Format(r.RequestDate, "d M Y"))</td>
+            <td>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "return", ["value"] = r.Status }, new Dictionary<string, object?> {  })</td>
+            <td><a href="@(Blade.Route("admin.returns.show", r))" style="color:var(--navy);font-weight:600;font-size:13.5px;">@((((r.Status == "Pending")) ? "Decide" : "View"))</a></td>
+          </tr>
+          </text>} } else {<text>
+          <tr><td colspan="8" class="muted">No @(Php.ToLower(status)) returns.</td></tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (returns.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = returns, ["noun"] = "returns", ["top"] = "22px" })</text>}
+    </div>
+

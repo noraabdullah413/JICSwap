@@ -1,0 +1,49 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic email = ViewData["email"];
+    dynamic i = ViewData["i"];
+    dynamic secondsLeft = ViewData["secondsLeft"];
+}
+ 
+
+@{ ViewData["title"] = "Verify your college email"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Email verification" })}
+
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "new" })
+      <form class="auth-main" method="POST" action="@(Blade.Route("register.verify.check"))">
+        @Html.AntiForgeryToken()
+        <div class="auth-head">
+          <div>
+            <div class="sec-index"><span class="sec-num">03</span><span class="sec-rule"></span></div>
+            <h2>Verify your college email</h2>
+            <p class="small-txt muted" style="margin-top:6px;">Step 2 of 3 - email verification</p>
+          </div>
+        </div>
+        @if (Blade.HasError("code")) {<text>
+        <div class="alert-err">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div><strong style="color:var(--error);">Your email could not be verified.</strong>
+            <div class="small-txt" style="color:#7A2018;">@(Blade.FirstError("code"))</div></div>
+        </div>
+        </text>}
+        <div class="alert-info" style="margin-bottom:28px;">
+          <i class="bi bi-envelope-check-fill"></i>
+          <div><strong style="color:#0B5E86;">@((Php.Truthy(Blade.Session("resent")) ? "A new code was sent to" : "Code sent to")) @(email)</strong>
+            <div class="small-txt" style="color:#0B5E86;">The code is valid for 10 minutes. Check your college inbox,
+              including the junk folder.</div></div>
+        </div>
+        <label class="form-label-jic" for="code0">Six digit verification code</label>
+        <input type="hidden" name="code" value="">
+        <div class="code-row" style="margin-bottom:10px;" data-sw-code-target="code">
+          @for (i = 0; ((i < 6)); i++) {<text><input id="code@(i)" class="code-box @if (Blade.HasError("code")) {<text> input-error </text>}" inputmode="numeric" maxlength="1" pattern="[0-9]" placeholder="-" autocomplete="one-time-code" aria-label="Digit @((i + 1))" @if (((i == 0))) {<text> required </text>}></text>}
+        </div>
+        @if (Blade.HasError("code")) {<text><div class="err-txt" style="margin-bottom:6px;"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("code"))</div></text>}
+        <div class="help-txt" style="margin-bottom:26px;">Code expires in <span class="mono" data-sw-countdown="@(secondsLeft)">@(Php.Sprintf("%02d:%02d", Php.IntDiv(secondsLeft, 60), (secondsLeft % 60)))</span></div>
+        <button type="submit" class="btn-jic btn-block btn-lg-jic">Verify and continue</button>
+        <div class="divider-or">Did not receive it?</div>
+        <button type="submit" form="resendForm" class="btn-ghost btn-block btn-lg-jic"><i class="bi bi-arrow-repeat"></i> Resend the code</button>
+      </form></div>
+<form id="resendForm" method="POST" action="@(Blade.Route("register.resend"))" hidden>@Html.AntiForgeryToken()</form>
+

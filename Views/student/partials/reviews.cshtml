@@ -1,0 +1,30 @@
+ 
+@{
+    dynamic loop = ViewData["loop"];
+    dynamic r = ViewData["r"];
+    dynamic reviews = ViewData["reviews"];
+    dynamic stats = ViewData["stats"];
+    dynamic title = ViewData["title"];
+}
+ 
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>@((title ?? "Reviews of this seller"))</h4>
+              <span class="rating"><i class="bi bi-star-fill"></i>@((((stats["rating"] != null)) ? Helpers.NumberFormat(stats["rating"], 1) : "-")) <span class="muted">(@(stats["reviews"]))</span></span></div>
+            <div class="panel-body" style="padding-top:4px;">
+            @if (Php.Count(reviews) > 0) { foreach (dynamic __it1 in Php.WithLoop(Php.Iter(reviews))) { r = __it1.Value; loop = __it1;<text>
+            <div style="display:flex;gap:14px;padding:16px 0;@((Php.Truthy(loop.Last) ? "" : "border-bottom:1px solid var(--line);"))">
+              <span class="avatar-sm" style="width:34px;height:34px;font-size:12px;">@(r.Order.Buyer.Initials)</span>
+              <div>
+                <div style="display:flex;gap:12px;align-items:center;">
+                  <strong style="font-size:14px;">@(r.Order.Buyer.ShortName)</strong>
+                  <span class="rating"><i class="bi bi-star-fill"></i>@(Helpers.NumberFormat(r.Rating, 1))</span>
+                  <span class="ref">@(r.Order.Reference) · @(Php.Format(r.ReviewDate, "d M Y"))</span>
+                </div>
+                @if (Php.Truthy(r.Comment)) {<text><p class="small-txt" style="margin-top:5px;">@(r.Comment)</p></text>}
+              </div>
+            </div>
+            </text>} } else {<text>
+            <p class="small-txt muted" style="padding:16px 0;">No reviews yet. Reviews appear here after a completed purchase.</p>
+            </text>}
+            </div>
+          </div>

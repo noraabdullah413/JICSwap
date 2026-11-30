@@ -1,0 +1,92 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic head = ViewData["head"];
+    dynamic holdOrder = ViewData["holdOrder"];
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic me = ViewData["me"];
+    dynamic mine = ViewData["mine"];
+    dynamic s = ViewData["s"];
+    dynamic saved = ViewData["saved"];
+    dynamic similar = ViewData["similar"];
+    dynamic stats = ViewData["stats"];
+    dynamic text = ViewData["text"];
+    dynamic when = ViewData["when"];
+}
+ 
+
+@{ ViewData["title"] = listing.Title; }
+@{ ViewData["nav"] = (listing.IsService() ? "services" : "browse"); }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("Browse", Blade.Route("browse")), (listing.Category.CategoryName, Blade.Route("browse", new Dictionary<string, object?> { ["category"] = new object?[] { listing.CategoryID } })), (listing.Title, null)) })}
+
+@{
+l = listing;
+when = (Php.Truthy(holdOrder) ? ((((l.Status == "Sold")) ? holdOrder.CompletedDate : holdOrder.OrderDate)) : null);
+var __t154350 = ((Php.Eq(l.Status, "Reserved")) ? new object?[] { "This listing is reserved for another buyer.", (("The seller accepted a purchase request" + ((Php.Truthy(when) ? (" on " + Php.Format(when, "d M Y")) : ""))) + ". If that purchase is cancelled, the listing becomes available again.") } : (Php.Eq(l.Status, "Sold")) ? new object?[] { "This listing has been sold.", (("The buyer confirmed the hand over" + ((Php.Truthy(when) ? (" on " + Php.Format(when, "d M Y")) : ""))) + ". Have a look at the available alternatives below.") } : new object?[] { "This listing is not available.", "The seller has paused or removed this listing. Have a look at the available alternatives below." }); head = __t154350[0]; text = __t154350[1];
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div><strong style="color:var(--amber);">@(head)</strong>
+          <div class="small-txt" style="color:var(--amber);">@(text)</div></div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          @if (l.IsService()) {<text>
+          <div style="height:390px;background:var(--purple-050);border:1px solid #DCCBFF;border-radius:var(--r-lg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#4B2A9B;">
+            <i class="bi @(Helpers.CategoryIcon(l.Category.CategoryName))" style="font-size:52px;"></i>
+            <span class="eyebrow">Student service · @(l.Category.CategoryName)</span>
+          </div>
+          </text>} else {<text>
+          <img src="@(l.CoverUrl)" alt="@(l.Title)" class="gallery-main" style="height:390px;">
+          </text>}
+          <div class="panel" style="margin-top:26px;">
+            <div class="panel-head"><h4>Description</h4></div>
+            <div class="panel-body">
+              <p style="font-size:14.5px;">@Html.Raw(Php.Nl2Br(Php.E(Helpers.NoDash(l.Description))))</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-body">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
+                <span class="pill @(l.StatusPill)">@(l.Status)</span>@if (l.IsItem()) {<text>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "condition", ["value"] = l.ItemCondition }, new Dictionary<string, object?> {  })</text>}
+              </div>
+              <h2 style="font-size:23px;line-height:1.3;">@(l.Title)</h2>
+              <div class="price-big" style="margin-top:18px;">@(Helpers.Sar(l.Price))@if (l.IsService()) {<text> <span class="muted" style="font-size:16px;font-family:'IBM Plex Sans';">/ @(l.UnitLabel)</span></text>}</div>
+              <span class="btn-ghost btn-block btn-lg-jic btn-disabled" style="margin-top:20px;">
+                <i class="bi bi-lock"></i> Not available for purchase</span>
+              @if (Php.Truthy(mine)) {<text>
+              <a href="@(Blade.Route("my-listings.show", l))" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi bi-gear"></i> Manage this listing</a>
+              </text>} else if (!Php.Truthy(me)) {<text>
+              <a href="@(Blade.Route("login"))" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi bi-heart"></i> Sign in to save</a>
+              </text>} else {<text>
+              <form method="POST" action="@(Blade.Route("favourites.toggle", l))" @if (Php.Truthy(saved)) {<text> data-sw-confirm="“@(l.Title)” is removed from your favourites." data-sw-confirm-title="Remove from favourites?" data-sw-confirm-ok="Remove" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-heartbreak" </text>}>@Html.AntiForgeryToken()
+              <button type="submit" class="btn-ghost btn-block" style="margin-top:12px;"><i class="bi @((Php.Truthy(saved) ? "bi-heart-fill" : "bi-heart"))"></i> @((Php.Truthy(saved) ? "Saved to favourites" : "Save to favourites"))</button>
+              </form>
+              </text>}
+              @if (Php.Truthy(when)) {<text>
+              <div class="panel-row" style="margin-top:16px;"><span class="muted">@((((l.Status == "Sold")) ? "Sold on" : "Reserved on"))</span><span class="mono">@(Php.Format(when, "d M Y"))</span></div>
+              <div class="panel-row"><span class="muted">Listing reference</span><span class="mono">@(l.Reference)</span></div>
+              </text>} else {<text>
+              <div class="panel-row" style="margin-top:16px;"><span class="muted">Listing reference</span><span class="mono">@(l.Reference)</span></div>
+              </text>}
+            </div>
+          </div>
+
+@await Html.IncludeAsync("student.partials.safe-rules")
+        </div>
+      </div>
+      @if (Php.Truthy(Php.Count(similar))) {<text>
+      <h3 style="margin:38px 0 16px;">Available alternatives in @(l.Category.CategoryName)</h3>
+      <div class="results-grid">
+        @foreach (dynamic __it1 in Php.Iter(similar)) { s = __it1;<text>
+        @await Html.ComponentAsync("listing-card", new Dictionary<string, object?> { ["listing"] = s, ["stats"] = Php.Coalesce((Func<object?>)(() => stats[s.SellerID]), null) }, new Dictionary<string, object?> {  })
+        </text>}
+      </div>
+      </text>}
+    </div>
+

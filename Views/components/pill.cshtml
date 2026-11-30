@@ -1,0 +1,17 @@
+ 
+@{
+    dynamic attributes = ViewData["attributes"];
+    dynamic class_ = ViewData["class"];
+    dynamic kind = ViewData["kind"] ?? "order";
+    dynamic label = ViewData["label"];
+    dynamic maps = ViewData["maps"];
+    dynamic value = ViewData["value"];
+}
+ 
+
+@{
+maps = new Dictionary<string, object?> { ["listing"] = new Dictionary<string, object?> { ["Available"] = "pill-completed", ["Reserved"] = "pill-reserved", ["Sold"] = "pill-cancelled", ["Inactive"] = "pill-cancelled" }, ["order"] = new Dictionary<string, object?> { ["Pending"] = "pill-pending", ["Confirmed"] = "pill-confirmed", ["Completed"] = "pill-completed", ["Cancelled"] = "pill-cancelled" }, ["payment"] = new Dictionary<string, object?> { ["Paid"] = "pill-paid", ["Pending"] = "pill-pending", ["Failed"] = "pill-failed", ["Refunded"] = "pill-cancelled", ["Cancelled"] = "pill-cancelled" }, ["condition"] = new Dictionary<string, object?> { ["New"] = "pill-new", ["Like New"] = "pill-cond", ["Good"] = "pill-cond", ["Fair"] = "pill-cond" }, ["return"] = new Dictionary<string, object?> { ["Pending"] = "pill-pending", ["Approved"] = "pill-completed", ["Rejected"] = "pill-failed" }, ["complaint"] = new Dictionary<string, object?> { ["Pending"] = "pill-pending", ["Under Review"] = "pill-confirmed", ["Resolved"] = "pill-completed", ["Dismissed"] = "pill-cancelled" }, ["announcement"] = new Dictionary<string, object?> { ["Active"] = "pill-new", ["Archived"] = "pill-cancelled" }, ["student"] = new Dictionary<string, object?> { ["Active"] = "pill-new", ["Blocked"] = "pill-failed" } };
+class_ = Php.Coalesce((Func<object?>)(() => maps[kind][value]), "pill-cancelled");
+if (((kind == "condition"))) { label = (label ?? Helpers.ConditionLabel(value)); }
+}
+<span @(attributes.Merge(new Dictionary<string, object?> { ["class"] = ("pill " + class_) }))>@((label ?? value))</span>

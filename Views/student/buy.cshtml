@@ -1,0 +1,161 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic bit = ViewData["bit"];
+    dynamic d = ViewData["d"];
+    dynamic days = ViewData["days"];
+    dynamic errCount = ViewData["errCount"];
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic m = ViewData["m"];
+    dynamic name = ViewData["name"];
+    dynamic oldDay = ViewData["oldDay"];
+    dynamic oldPay = ViewData["oldPay"];
+    dynamic oldPoint = ViewData["oldPoint"];
+    dynamic oldTime = ViewData["oldTime"];
+    dynamic p = ViewData["p"];
+    dynamic pay = ViewData["pay"];
+    dynamic retry = ViewData["retry"];
+    dynamic svc = ViewData["svc"];
+    dynamic t = ViewData["t"];
+    dynamic times = ViewData["times"];
+    dynamic v = ViewData["v"];
+}
+ 
+
+@{
+l = listing;
+svc = l.IsService();
+pay = retry?.Payment;
+oldPoint = Blade.Old("meeting_point", retry?.MeetingPoint);
+oldDay = Blade.Old("meeting_day", Php.Format(retry?.MeetingTime, "Y-m-d"));
+oldTime = Blade.Old("meeting_time", Php.Format(retry?.MeetingTime, "H:i"));
+oldPay = Blade.Old("PaymentMethod", pay?.PaymentMethod);
+errCount = Php.Count(Blade.ErrorKeys());
+days = Slots.Days();
+times = Slots.Times();
+}
+@{ ViewData["title"] = (Php.Truthy(svc) ? "Book this service" : "Buy this item"); }
+@{ ViewData["nav"] = (Php.Truthy(svc) ? "services" : "browse"); }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), (((Php.Truthy(svc) ? "Services" : "Browse")), Blade.Route("browse", (Php.Truthy(svc) ? new Dictionary<string, object?> { ["type"] = "service" } : new PhpArray()))), (l.Title, Blade.Route("listings.show", l)), (((Php.Truthy(svc) ? "Book service" : "Buy item")), null)) })}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">@((Php.Truthy(errCount) ? "09" : "07"))</span><span class="sec-rule"></span></div>
+          <h1>@((Php.Truthy(svc) ? "Book this service" : "Buy this item"))</h1>
+          <p class="muted" style="margin-top:6px;">Choose where and when to meet, then how you want to pay. The seller
+             has to accept the request before any money is transferred.</p>
+        </div>
+      </div>
+      @if (Php.Truthy(retry)) {<text>
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-clock-history"></i>
+        <div class="small-txt">You are paying again for <strong class="mono">@(retry.Reference)</strong>. Your request is held until
+          <strong class="mono">@(Php.Format(pay.HeldUntil, "g:i A"))</strong>.</div>
+      </div>
+      </text>}
+      @if (Php.Truthy(errCount)) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">Your request could not be sent.</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Helpers.NumberWords(errCount)) required @((((errCount == 1)) ? "field is" : "fields are")) missing. @((((errCount == 1)) ? "It is" : "They are")) marked below.</div></div>
+      </div>
+      </text>}
+      <form method="POST" action="@(Blade.Route("buy.store", l))" data-sw-summary="buy">
+      @Html.AntiForgeryToken()
+      @if (Php.Truthy(retry)) {<text><input type="hidden" name="order" value="@(retry.OrderID)"></text>}
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>1. Campus meeting point</h4>
+              <span class="small-txt muted">Required</span></div>
+            <div class="panel-body"><div style="display:grid;gap:12px;">
+          @foreach (dynamic __it1 in Php.Iter(l.PointBits)) { bit = __it1;<text>
+          @{
+p = Php.Config(("swap.meeting_points." + bit));
+}
+          @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "meeting_point", ["value"] = p["name"], ["title"] = p["name"], ["sub"] = ((p["hours"] + " · ") + p["note"]), ["icon"] = "bi-geo-alt", ["logo"] = "background:var(--gold-050);color:#8A6440;", ["checked"] = (oldPoint == p["name"]) }, new Dictionary<string, object?> { ["data-label"] = p["name"] })
+          </text>}</div>@if (Blade.HasError("meeting_point")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("meeting_point"))</div></text>}</div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>2. Preferred day and time</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+                <div><label class="form-label-jic" for="meeting_day">Day</label>
+                  <select id="meeting_day" name="meeting_day" required class="input-jic @if (Blade.HasError("meeting_day")) {<text> input-error </text>}">
+                    <option value="">Select a day</option>
+                    @foreach (dynamic __it1 in Php.AsKeyed(days)) { v = __it1.Key; d = __it1.Value;<text><option value="@(v)" data-short="@(d["short"])" @(((oldDay == v)) ? "selected" : "")>@(d["label"])</option></text>}
+                  </select>
+                  @if (Blade.HasError("meeting_day")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("meeting_day"))</div></text>}</div>
+                <div><label class="form-label-jic" for="meeting_time">Time</label>
+                  <select id="meeting_time" name="meeting_time" required class="input-jic @if (Blade.HasError("meeting_time")) {<text> input-error </text>}">
+                    <option value="">Select a time</option>
+                    @foreach (dynamic __it1 in Php.AsKeyed(times)) { v = __it1.Key; t = __it1.Value;<text><option value="@(v)" @(((oldTime == v)) ? "selected" : "")>@(t)</option></text>}
+                  </select>
+                  @if (Blade.HasError("meeting_time")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("meeting_time"))</div></text>}</div>
+              </div>
+              <div class="help-txt">The seller can propose another time when accepting the request.</div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>3. Payment method</h4><span class="small-txt muted">Required</span></div>
+            <div class="panel-body"><div style="display:grid;gap:12px;">
+          @foreach (dynamic __it1 in Php.AsKeyed(Php.Config("swap.payment_methods"))) { name = __it1.Key; m = __it1.Value;<text>
+          @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "PaymentMethod", ["value"] = name, ["title"] = name, ["sub"] = m["sub"], ["icon"] = m["icon"], ["logo"] = m["logo"], ["checked"] = (oldPay == name), ["selectedPill"] = true }, new Dictionary<string, object?> { ["data-icon"] = m["icon"] })
+          </text>}</div>@if (Blade.HasError("PaymentMethod")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("PaymentMethod"))</div></text>}</div>
+          </div>
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-head"><h4>4. Note to the seller</h4><span class="small-txt muted">Optional</span></div>
+            <div class="panel-body">
+              <textarea name="note" maxlength="500" class="input-jic @if (Blade.HasError("note")) {<text> input-error </text>}" rows="3" placeholder="For example: I finish my lab at 12:30, can we meet after that?" aria-label="Note to the seller">@(Blade.Old("note"))</textarea>
+              @if (Blade.HasError("note")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("note"))</div></text>}
+            </div>
+          </div>
+          <label class="sw-check" style="display:flex;gap:11px;align-items:flex-start;margin-top:20px;font-size:14px;">
+            <input class="sw-input" type="checkbox" name="accept_exchange" value="1" required @(Php.Truthy(Blade.Old("accept_exchange")) ? "checked" : "")><span class="cbox" style="margin-top:2px;"><i class="bi bi-check"></i></span>
+            <span>I will meet the seller at an approved campus point only, and I accept the
+              <a href="@(Blade.Route("pages.policies"))#rules" style="color:var(--navy);font-weight:500;">exchange rules</a> and the
+              <a href="@(Blade.Route("pages.policies"))#returns" style="color:var(--navy);font-weight:500;">return policy</a> of JIC Swap.</span>
+          </label>
+          @if (Blade.HasError("accept_exchange")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("accept_exchange"))</div></text>}
+        </div>
+        <div>
+        <div class="panel">
+          <div class="panel-head"><h4>Order summary</h4><span class="ref">@(l.Reference)</span></div>
+          <div class="panel-body">
+            <div style="display:flex;gap:13px;">
+              @if (Php.Truthy(svc)) {<text>
+              <span style="width:92px;height:62px;flex:none;border-radius:var(--r);border:1px solid #DCCBFF;background:var(--purple-050);color:#4B2A9B;display:flex;align-items:center;justify-content:center;font-size:24px;"><i class="bi @(Helpers.CategoryIcon(l.Category.CategoryName))"></i></span>
+              </text>} else {<text>
+              <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:92px;height:62px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+              </text>}
+              <div>
+                <div style="font-weight:600;font-size:14px;line-height:1.4;">@(l.Title)</div>
+                <div class="small-txt muted">@(l.SubLine)</div>
+              </div>
+            </div>
+            <div style="margin-top:18px;">
+              <div class="summary-line"><span class="muted">@((Php.Truthy(svc) ? "Service price" : "Item price"))</span><span class="mono">@(Helpers.Sar(l.Price, 2))</span></div>
+              <div class="summary-line"><span class="muted">Delivery</span><span>@((Php.Truthy(svc) ? l.DeliveredAt : "Hand over on campus - free"))</span></div>
+              <div class="summary-line"><span class="muted">Meeting point</span><span data-sw-out="point">@(Php.Or(oldPoint, "Not selected"))</span></div>
+              <div class="summary-line"><span class="muted">Date and time</span><span data-sw-out="when">Not selected</span></div>
+              <div class="summary-line"><span class="muted">Payment method</span>
+                <span data-sw-out="pay"><i class="bi bi-dash-circle"></i> Not selected</span></div>
+              <div class="summary-total"><strong>Total to pay</strong>
+                <strong class="mono" style="font-size:22px;color:var(--navy);">@(Helpers.Sar(l.Price, 2))</strong></div>
+            </div>
+            <div class="alert-jic alert-info" style="margin-top:16px;">
+              <i class="bi bi-info-circle"></i>
+              <div class="small-txt">A 5% service commission (@(Helpers.Sar(l.Commission, 2))) is deducted from the seller's earnings.
+                You pay the listed price only.</div>
+            </div>
+            <button type="submit" class="btn-jic btn-block btn-lg-jic" style="margin-top:18px;">Send @((Php.Truthy(svc) ? "booking" : "purchase")) request</button>
+            <p class="small-txt muted" style="margin-top:12px;">You can cancel the request free of charge until the
+               seller accepts it. A return can be requested within 3 days of completion.</p>
+          </div>
+        </div></div>
+      </div>
+      </form>
+    </div>
+

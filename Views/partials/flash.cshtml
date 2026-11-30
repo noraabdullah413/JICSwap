@@ -1,0 +1,14 @@
+ 
+@if (Php.Truthy(Blade.Session("flash"))) {<text>
+      <div class="alert-jic alert-ok" style="margin-bottom:24px;">
+        <i class="bi bi-check-circle-fill"></i>
+        <div class="small-txt" style="color:#0A6B3D;">@(Blade.Session("flash"))</div>
+      </div>
+</text>}
+@if (Php.Truthy(Blade.Session("error"))) {<text>
+      <div class="alert-jic alert-err" style="margin-bottom:24px;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div><strong style="color:var(--error);">@(Blade.Session("error_title", "This action could not be completed."))</strong>
+          <div class="small-txt" style="color:#7A2018;">@(Blade.Session("error"))</div></div>
+      </div>
+</text>}

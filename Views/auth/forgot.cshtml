@@ -1,0 +1,39 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+ 
+
+@{ ViewData["title"] = "Forgot password"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Forgot password" })}
+
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "members" })
+      <form class="auth-main" method="POST" action="@(Blade.Route("password.email"))">
+        @Html.AntiForgeryToken()
+        <div class="auth-head">
+          <div>
+            <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+            <h2>Forgot your password?</h2>
+            <p class="small-txt muted" style="margin-top:6px;">Enter your college email and we send you a link to choose a new password.</p>
+          </div>
+        </div>
+        @if (Php.Truthy(Blade.Session("sent_to"))) {<text>
+        <div class="alert-ok" style="margin-bottom:24px;">
+          <i class="bi bi-envelope-check-fill"></i>
+          <div><strong style="color:#0A6B3D;">We sent a reset link to @(Blade.Session("sent_to"))</strong>
+            <div class="small-txt" style="color:#0A6B3D;">The link is valid for 60 minutes and can be used once. Check your college inbox,
+              including the junk folder.</div></div>
+        </div>
+        </text>}
+        @if (Blade.AnyError()) {<text>
+        <div class="alert-err">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+          <div><strong style="color:var(--error);">We could not send the link.</strong>
+            <div class="small-txt" style="color:#7A2018;">Fill in the field marked below.</div></div>
+        </div>
+        </text>}
+        @await Html.ComponentAsync("field", new Dictionary<string, object?> { ["name"] = "Email", ["label"] = "College email", ["type"] = "email", ["help"] = "Use the official college address, not a personal email." }, new Dictionary<string, object?> { ["placeholder"] = "name@jic.edu.sa", ["required"] = true, ["maxlength"] = "150", ["autocomplete"] = "username", ["pattern"] = "^[A-Za-z0-9._%+\\-]+@jic\\.edu\\.sa$" })
+        <button type="submit" class="btn-jic btn-block btn-lg-jic" style="margin-top:6px;">Send the reset link</button>
+        <div class="divider-or">Remembered it?</div>
+        <a href="@(Blade.Route("login"))" class="btn-ghost btn-block btn-lg-jic">Back to sign in</a>
+      </form></div>
+

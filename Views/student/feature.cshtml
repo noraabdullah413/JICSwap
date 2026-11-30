@@ -1,0 +1,76 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic failed = ViewData["failed"];
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic m = ViewData["m"];
+    dynamic name = ViewData["name"];
+    dynamic old = ViewData["old"];
+    dynamic until = ViewData["until"];
+}
+ 
+
+@{ ViewData["title"] = "Feature this listing"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("My listings", Blade.Route("my-listings.index")), (listing.Reference, Blade.Route("my-listings.show", listing)), ("Feature listing", null)) })}
+
+@{
+l = listing;
+old = Blade.Old("PaymentMethod", failed?.PaymentMethod);
+}
+    <div class="modal-veil">
+      <div class="modal-panel" style="width:680px;">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-star-fill" style="color:var(--gold);"></i> @((Php.Truthy(l.FeaturedNow) ? "Extend the featured period" : "Feature this listing"))</h4>
+          <span class="ref">@(l.Reference)</span>
+        </div>
+        <form class="panel-body" style="padding:26px 24px;" method="POST" action="@(Blade.Route("my-listings.feature.pay", l))">
+          @Html.AntiForgeryToken()
+          @if (((Php.Truthy(failed) || Blade.AnyError()))) {<text>
+          <div class="alert-jic alert-err" style="margin-bottom:22px;">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <div><strong style="color:var(--error);">@((Php.Truthy(failed) ? "The bank declined this payment." : "The payment could not be started."))</strong>
+              <div class="small-txt" style="color:#7A2018;">@((Php.Truthy(failed) ? (("No amount was taken from your account" + ((Php.Truthy(failed.ReferenceNumber) ? ((" (gateway reference " + failed.ReferenceNumber) + ")") : ""))) + ". Choose a method and try again.") : "Choose how you want to pay the featured fee."))</div></div>
+          </div>
+          </text>}
+          <div style="display:flex;gap:16px;margin-bottom:22px;">
+            <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:150px;height:100px;object-fit:cover;border-radius:var(--r);border:1px solid var(--line);">
+            <div>
+              <h4>@(l.Title)</h4>
+              <div class="small-txt muted" style="margin-top:4px;">@(l.Category.CategoryName) · @(Helpers.Sar(l.Price)) · @(l.Status)</div>
+              <p class="small-txt" style="margin-top:8px;">A featured listing appears at the top of the search results
+                 and in the Featured section on the home page for 7 days.</p>
+            </div>
+          </div>
+          <div class="panel" style="background:var(--sand);">
+            <div class="panel-body" style="padding:16px 18px;">
+              <div class="earn-row"><span class="muted">Featured listing fee</span><span class="mono">@(Helpers.Sar(Php.Config("swap.featured_fee"), 2))</span></div>
+              <div class="earn-row"><span class="muted">Duration</span><span>7 days · until @(Php.Format(until, "d M Y"))</span></div>
+              <div class="earn-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px;">
+                <strong>Total to pay now</strong><strong class="mono" style="font-size:20px;color:var(--navy);">@(Helpers.Sar(Php.Config("swap.featured_fee"), 2))</strong></div>
+            </div>
+          </div>
+          <h4 style="margin:22px 0 12px;">Payment method</h4>
+          <div style="display:grid;gap:12px;">
+            @foreach (dynamic __it1 in Php.Iter(new object?[] { "Digital wallet", "Apple Pay", "Bank transfer" })) { name = __it1;<text>
+            @{
+m = Php.Config(("swap.payment_methods." + name));
+}
+            @await Html.ComponentAsync("radio-card", new Dictionary<string, object?> { ["name"] = "PaymentMethod", ["value"] = name, ["title"] = name, ["sub"] = m["sub"], ["icon"] = m["icon"], ["logo"] = m["logo"], ["checked"] = (old == name), ["selectedPill"] = true }, new Dictionary<string, object?> {  })
+            </text>}
+          </div>
+          @if (Blade.HasError("PaymentMethod")) {<text><div class="err-txt"><i class="bi bi-exclamation-circle-fill"></i> @(Blade.FirstError("PaymentMethod"))</div></text>}
+          <div class="alert-jic alert-info" style="margin-top:20px;">
+            <i class="bi bi-info-circle"></i>
+            <div class="small-txt">The featured fee is separate from the 5% sale commission and is not refundable once
+              the listing is featured.</div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn-gold btn-block btn-lg-jic"><i class="bi bi-lock-fill"></i> Pay @(Helpers.Sar(Php.Config("swap.featured_fee"), 2))</button>
+            <a href="@(Blade.Route("my-listings.show", l))" class="btn-ghost btn-block btn-lg-jic">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+

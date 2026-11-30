@@ -1,0 +1,17 @@
+ 
+@{
+    dynamic href = ViewData["href"];
+    dynamic html = ViewData["html"];
+    dynamic i = ViewData["i"];
+    dynamic items = ViewData["items"];
+    dynamic label = ViewData["label"];
+    dynamic n = ViewData["n"];
+}
+ 
+@{
+html = "";
+n = Php.Count(items);
+i = 0;
+foreach (dynamic __s1 in Php.AsKeyed(items)) { label = __s1.Key; href = __s1.Value; i++; html = Php.Str(html) + Php.Str((((i == n)) ? (("<span class=\"cur\">" + Php.E(Helpers.NoDash(label))) + "</span>") : (((("<a href=\"" + Php.E(Php.Or(href, "#"))) + "\">") + Php.E(Helpers.NoDash(label))) + "</a><i class=\"bi bi-chevron-right\" style=\"font-size:11px;\"></i>"))); }
+}
+@Html.Raw(html)

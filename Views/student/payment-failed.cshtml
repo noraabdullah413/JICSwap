@@ -1,0 +1,47 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic listing = ViewData["listing"];
+    dynamic order = ViewData["order"];
+    dynamic payment = ViewData["payment"];
+}
+ 
+
+@{ ViewData["title"] = "Payment not completed"; }
+@{ ViewData["nav"] = "browse"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = Php.Dict(("Home", Blade.Route("home")), ("Browse", Blade.Route("browse")), (listing.Title, Blade.Route("listings.show", listing)), ("Payment", null)) })}
+
+    <div class="modal-veil">
+      <div class="modal-panel">
+        <div class="panel-head" style="padding:18px 24px;">
+          <h4><i class="bi bi-x-octagon-fill" style="color:var(--error);"></i> Payment not completed</h4>
+          <span class="ref">@(order.Reference)</span>
+        </div>
+        <div class="panel-body" style="padding:28px 24px;">
+          <div class="alert-jic alert-err">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <div><strong style="color:var(--error);">The bank declined this payment.</strong>
+              <div class="small-txt" style="color:#7A2018;">No amount was taken from your account. You can try a
+                different method or pay the seller in cash at the hand over.</div></div>
+          </div>
+          <div style="margin-top:20px;">
+            <div class="panel-row"><span class="muted">Amount</span><span class="mono">@(Helpers.Sar(payment.Amount, 2))</span></div>
+            <div class="panel-row"><span class="muted">Method</span><span><i class="bi @(Helpers.PayIcon(payment.PaymentMethod))"></i> @(payment.PaymentMethod)</span></div>
+            <div class="panel-row"><span class="muted">Gateway reference</span><span class="mono">@(Php.Coalesce((Func<object?>)(() => payment.ReferenceNumber), "-"))</span></div>
+            <div class="panel-row"><span class="muted">Payment status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "payment", ["value"] = payment.Status }, new Dictionary<string, object?> {  })</div>
+            <div class="panel-row"><span class="muted">Purchase status</span>@await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "order", ["value"] = order.Status }, new Dictionary<string, object?> {  })</div>
+          </div>
+          <div class="alert-jic alert-warn" style="margin-top:18px;">
+            <i class="bi bi-clock-history"></i>
+            <div class="small-txt">Your request is held for 30 minutes. If no payment is completed before
+              <strong class="mono">@(Php.Format(payment.HeldUntil, "g:i A"))</strong>, the request is cancelled and the item returns to the marketplace.</div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:24px;">
+            <a href="@(Blade.Route("buy.create", new Dictionary<string, object?> { ["listing"] = listing, ["order"] = order.OrderID }))" class="btn-jic btn-block btn-lg-jic"><i class="bi bi-arrow-repeat"></i> Try another payment method</a>
+            <button type="submit" form="cancelForm" class="btn-ghost btn-block btn-lg-jic">Cancel the purchase</button>
+          </div>
+          <form id="cancelForm" method="POST" action="@(Blade.Route("purchases.cancel", order))" hidden data-sw-confirm="The request @(order.Reference) is withdrawn and the item returns to the marketplace." data-sw-confirm-title="Cancel this purchase?" data-sw-confirm-ok="Cancel the purchase" data-sw-confirm-tone="danger" data-sw-confirm-icon="bi-x-octagon">@Html.AntiForgeryToken()</form>
+        </div>
+      </div>
+    </div>
+

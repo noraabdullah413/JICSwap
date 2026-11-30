@@ -1,0 +1,59 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic hdrUnread = ViewData["hdrUnread"];
+    dynamic items = ViewData["items"];
+    dynamic loop = ViewData["loop"];
+    dynamic n = ViewData["n"];
+    dynamic new_ = ViewData["new"];
+    dynamic seen = ViewData["seen"];
+}
+ 
+
+@{ ViewData["title"] = "Notifications"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["Notifications"] = null } })}
+
+    <div class="page-body">
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">01</span><span class="sec-rule"></span></div>
+          <h1>Notifications</h1>
+          <p class="muted" style="margin-top:6px;">Messages, requests, purchase updates, decisions and announcements from the last 30 days.</p>
+        </div>
+      </div>
+      <div class="layout-2" style="grid-template-columns:1fr 420px;">
+        <div class="panel">
+          <div class="panel-head"><h4>Activity</h4><span class="small-txt muted">All times Saudi Arabia (AST)</span></div>
+          <div class="panel-body">
+            @if (Php.IsEmpty(items)) {<text>
+            <p class="small-txt muted">Nothing new in the last 30 days.</p>
+            </text>} else {<text>
+            <ul class="timeline">
+              @foreach (dynamic __it1 in Php.WithLoop(Php.Iter(items))) { n = __it1.Value; loop = __it1;<text>
+              @{
+new_ = (!Php.Truthy(seen) || Php.Gt(n["time"], seen));
+}
+              <li class="tl-item">@if (!Php.Truthy(loop.Last)) {<text><span class="tl-line"></span></text>}<span class="tl-dot @((Php.Truthy(new_) ? "" : "open"))"></span>
+                <div class="tl-body"><h4><a href="@(n["url"])" style="color:inherit;text-decoration:none;">@(n["title"])</a>@if (Php.Truthy(new_)) {<text> <span class="pill pill-pending" style="margin-left:6px;padding:1px 7px;">New</span></text>}</h4>
+                  <div class="small-txt muted mono">@(Php.Format(n["time"], "d M Y, g:i A"))</div>
+                  <p class="small-txt" style="margin-top:4px;">@(n["text"])</p></div></li>
+              </text>}
+            </ul>
+            </text>}
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="panel-head"><h4>Shortcuts</h4></div>
+            <div class="panel-body">
+              <div class="panel-row" style="padding-top:0;"><a href="@(Blade.Route("messages.index"))" style="color:var(--navy);font-weight:600;">Messages</a><span class="mono">@((hdrUnread ?? ""))</span></div>
+              <div class="panel-row"><a href="@(Blade.Route("requests.index"))" style="color:var(--navy);font-weight:600;">Purchase requests</a></div>
+              <div class="panel-row"><a href="@(Blade.Route("purchases.index"))" style="color:var(--navy);font-weight:600;">My purchases</a></div>
+              <div class="panel-row"><a href="@(Blade.Route("complaints.index"))" style="color:var(--navy);font-weight:600;">My complaints</a></div>
+              <div class="panel-row"><a href="@(Blade.Route("announcements.index"))" style="color:var(--navy);font-weight:600;">All announcements</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+

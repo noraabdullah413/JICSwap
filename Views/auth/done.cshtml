@@ -1,0 +1,33 @@
+ 
+@{ Layout = "~/Views/Shared/_Public.cshtml"; }
+@{
+    dynamic student = ViewData["student"];
+}
+ 
+
+@{ ViewData["title"] = "Account activated"; }
+@section crumbs {@await Html.IncludeAsync("auth.partials.crumbs", new Dictionary<string, object?> { ["current"] = "Account activated" })}
+
+<div class="auth-wrap">
+@await Html.IncludeAsync("auth.partials.aside", new Dictionary<string, object?> { ["variant"] = "new" })
+      <div class="auth-main">
+        <div class="success-seal"><i class="bi bi-check-lg"></i></div>
+        <h2>Your account is active.</h2>
+        <p class="lead-txt" style="margin:12px 0 26px;max-width:470px;">Welcome to JIC Swap, @(student.FirstName). Your college email
+           has been verified and your student account is now active.</p>
+        <div class="alert-ok" style="margin-bottom:28px;">
+          <i class="bi bi-person-badge-fill"></i>
+          <div><strong style="color:#0A6B3D;">@(("@" + student.Username))</strong>
+            <div class="small-txt" style="color:#0A6B3D;">Account status: @(student.AccountStatus) · Member since @(Php.Format(student.JoinDate, "d F Y"))</div></div>
+        </div>
+        <h4 style="margin-bottom:14px;">What would you like to do first?</h4>
+        <div style="display:flex;gap:12px;">
+          <a href="@(Blade.Route("browse"))" class="btn-jic btn-lg-jic"><i class="bi bi-grid"></i> Browse listings</a>
+          <a href="@(Blade.Route("listings.create"))" class="btn-ghost btn-lg-jic"><i class="bi bi-plus-lg"></i> Post your first listing</a>
+        </div>
+        <div class="note-bar" style="margin-top:30px;">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>Complete your profile with a photo and your major so other students recognise you at the hand over.</span>
+        </div>
+      </div></div>
+

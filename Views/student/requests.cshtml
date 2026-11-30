@@ -1,0 +1,94 @@
+ 
+@{ Layout = "~/Views/Shared/_App.cshtml"; }
+@{
+    dynamic bs = ViewData["bs"];
+    dynamic counts = ViewData["counts"];
+    dynamic k = ViewData["k"];
+    dynamic l = ViewData["l"];
+    dynamic label = ViewData["label"];
+    dynamic o = ViewData["o"];
+    dynamic orders = ViewData["orders"];
+    dynamic stats = ViewData["stats"];
+    dynamic tab = ViewData["tab"];
+    dynamic w = ViewData["w"];
+}
+ 
+
+@{ ViewData["title"] = "Purchase requests"; }
+@{ ViewData["nav"] = "listings"; }
+@section crumbs {@await Html.IncludeAsync("partials.crumbs", new Dictionary<string, object?> { ["items"] = new Dictionary<string, object?> { ["Home"] = Blade.Route("home"), ["My listings"] = Blade.Route("my-listings.index"), ["Purchase requests"] = null } })}
+
+@{
+w = counts["waiting"];
+}
+    <div class="page-body">
+@await Html.IncludeAsync("partials.flash")
+      <div class="page-head">
+        <div>
+          <div class="sec-index"><span class="sec-num">17</span><span class="sec-rule"></span></div>
+          <h1>Purchase requests</h1>
+          <p class="muted" style="margin-top:6px;">Requests sent by buyers for your items and services.</p>
+        </div>
+      </div>
+      @if (((w > 0))) {<text>
+      <div class="alert-jic alert-warn" style="margin-bottom:24px;">
+        <i class="bi bi-clock-history"></i>
+        <div><strong style="color:var(--amber);">@((((w == 1)) ? "One request is" : (Helpers.NumberWords(w) + " requests are"))) waiting for your reply.</strong>
+          <div class="small-txt" style="color:var(--amber);">If you do not accept or reject a request within 24 hours it
+            is cancelled automatically and the buyer is refunded.</div></div>
+      </div>
+      </text>}
+      <div class="tabs">
+        @foreach (dynamic __it1 in Php.AsKeyed(JicSwap.Controllers.RequestController.TABS)) { k = __it1.Key; label = __it1.Value;<text>
+        <a href="@(Blade.Route("requests.index", new Dictionary<string, object?> { ["tab"] = k }))" class="tab @((((tab == k)) ? "active" : ""))">@(label) <span class="mono">@(counts[k])</span></a>
+        </text>}
+      </div>
+      @if (Php.IsEmpty(orders)) {<text>
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <h3>No requests here</h3>
+        <p class="muted" style="margin:10px auto 0;max-width:540px;">When a buyer sends a purchase or booking request for one of your listings, it appears here.</p>
+      </div>
+      </text>} else {<text>
+      <div class="md-table-scroll">
+      <table class="data-table">
+        <thead><tr><th style="width:140px;">Reference</th><th>Listing and buyer</th><th style="width:150px;">Meeting</th>
+          <th style="width:110px;">Amount</th><th style="width:130px;">Payment</th><th style="width:120px;">Status</th>
+          <th style="width:150px;">Action</th></tr></thead>
+        <tbody>
+          @foreach (dynamic __it1 in Php.Iter(orders)) { o = __it1;<text>
+          @{
+l = o.Listing;
+bs = Php.Coalesce((Func<object?>)(() => stats[o.BuyerID]), new Dictionary<string, object?> { ["rating"] = null });
+}
+          <tr>
+            <td class="mono">@(o.Reference)</td>
+            <td>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <img src="@(l.CoverUrl)" alt="@(l.Title)" style="width:62px;height:42px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line);">
+                <div><div style="font-weight:600;font-size:14px;">@(l.Title)</div>
+                  <div class="small-txt muted">@(o.Buyer.ShortName)@if (((bs["rating"] != null))) {<text> · @(Helpers.NumberFormat(bs["rating"], 1)) ★</text>} · Requested @(Php.Format(o.OrderDate, (((o.Status == "Pending")) ? "d M, g:i A" : "d M")))</div></div>
+              </div>
+            </td>
+            <td class="small-txt">@(Helpers.PointByName(o.MeetingPoint)["short"])<br><span class="mono">@(Php.Format(o.MeetingTime, "d M · g:i A"))</span></td>
+            <td class="mono">@(Helpers.Sar(o.Amount, 2))</td>
+            <td class="small-txt">@(o.Payment.Summary)</td>
+            <td><span class="pill @(o.StatusPill)">@(o.SellerLabel)</span></td>
+            <td>
+              @if (((o.Status == "Pending"))) {<text>
+              <a href="@(Blade.Route("requests.show", o))" style="color:var(--navy);font-weight:600;font-size:13.5px;">Review request</a>
+              </text>} else if (((((o.Status == "Confirmed")) && !Php.Truthy(o.DeliveredDate)))) {<text>
+              <form method="POST" action="@(Blade.Route("requests.delivered", o))" class="sw-inline" data-sw-confirm="Confirm that you handed over @(o.Reference). A cash payment is recorded as received." data-sw-confirm-title="Mark as delivered?" data-sw-confirm-ok="Mark as delivered" data-sw-confirm-tone="info" data-sw-confirm-icon="bi-box-arrow-right">@Html.AntiForgeryToken()<button type="submit" class="sw-link" style="color:var(--navy);font-weight:600;font-size:13.5px;">Mark as delivered</button></form>
+              </text>} else {<text>
+              <a href="@(Blade.Route("requests.show", o))" style="color:var(--navy);font-weight:600;font-size:13.5px;">View</a>
+              </text>}
+            </td>
+          </tr>
+          </text>}
+        </tbody>
+      </table>
+      </div>
+      @if (orders.HasPages()) {<text>@await Html.IncludeAsync("partials.pager", new Dictionary<string, object?> { ["paginator"] = orders, ["noun"] = "requests", ["top"] = "22px" })</text>}
+      </text>}
+    </div>
+

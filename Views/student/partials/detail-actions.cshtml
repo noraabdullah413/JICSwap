@@ -1,0 +1,28 @@
+ 
+@{
+    dynamic buyIcon = ViewData["buyIcon"];
+    dynamic buyLabel = ViewData["buyLabel"];
+    dynamic listing = ViewData["listing"];
+    dynamic me = ViewData["me"];
+    dynamic mine = ViewData["mine"];
+    dynamic saved = ViewData["saved"];
+}
+ 
+@if (Php.Truthy(mine)) {<text>
+              <a href="@(Blade.Route("my-listings.show", listing))" class="btn-jic btn-block btn-lg-jic" style="margin-top:20px;"><i class="bi bi-gear"></i> Manage this listing</a>
+</text>} else if (!Php.Truthy(me)) {<text>
+              <a href="@(Blade.Route("login"))" class="btn-jic btn-block btn-lg-jic" style="margin-top:20px;"><i class="bi bi-box-arrow-in-right"></i> Sign in to @((listing.IsService() ? "book" : "buy"))</a>
+              <div style="display:flex;gap:12px;margin-top:12px;">
+                <a href="@(Blade.Route("login"))" class="btn-ghost btn-block"><i class="bi bi-chat-left-text"></i> Chat</a>
+                <a href="@(Blade.Route("login"))" class="btn-ghost btn-block"><i class="bi bi-heart"></i> Save</a>
+              </div>
+              <p class="small-txt muted" style="margin-top:10px;text-align:center;">Only verified JIC students can buy, chat or save. <a href="@(Blade.Route("register"))" style="color:var(--navy);font-weight:600;">Create an account</a></p>
+</text>} else {<text>
+              <a href="@(Blade.Route("buy.create", listing))" class="btn-jic btn-block btn-lg-jic" style="margin-top:20px;"><i class="bi @(buyIcon)"></i> @(buyLabel)</a>
+              <div style="display:flex;gap:12px;margin-top:12px;">
+                <a href="@(Blade.Route("messages.show", new object?[] { listing.ListingID, listing.SellerID }))" class="btn-ghost btn-block"><i class="bi bi-chat-left-text"></i> Chat</a>
+                <button type="submit" form="favForm" class="btn-ghost btn-block"><i class="bi @((Php.Truthy(saved) ? "bi-heart-fill" : "bi-heart"))"></i> @((Php.Truthy(saved) ? "Saved" : "Save"))</button>
+              </div>
+              <form id="favForm" method="POST" action="@(Blade.Route("favourites.toggle", listing))" hidden
+                    @if (Php.Truthy(saved)) {<text> data-sw-confirm="Remove “@(listing.Title)” from your favourites?" data-sw-confirm-title="Remove from favourites" data-sw-confirm-ok="Remove" </text>}>@Html.AntiForgeryToken()</form>
+</text>}

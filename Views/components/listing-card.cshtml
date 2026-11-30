@@ -1,0 +1,80 @@
+ 
+@{
+    dynamic l = ViewData["l"];
+    dynamic listing = ViewData["listing"];
+    dynamic ratingTxt = ViewData["ratingTxt"];
+    dynamic stats = ViewData["stats"];
+    dynamic variant = ViewData["variant"] ?? "app";
+}
+ 
+
+@{
+l = listing;
+stats = (stats ?? new Dictionary<string, object?> { ["rating"] = null, ["reviews"] = 0 });
+ratingTxt = (((stats["rating"] != null)) ? Helpers.NumberFormat(stats["rating"], 1) : "-");
+}
+@if (((variant == "public"))) {<text>
+        <a class="listing" href="@(Blade.Route("listings.show", l))">
+          <div class="listing-media">
+            <img src="@(l.CoverUrl)" alt="@(l.Title)" class="listing-photo">
+            @if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat">Featured</span></text>}
+            <span class="badge-type">@(l.ListingType)</span>
+          </div>
+          <div class="listing-body">
+            <div class="listing-cat">@(l.Category.CategoryName)</div>
+            <div class="listing-title">@(l.Title)</div>
+            <div class="price-row">
+              <span class="price">@(Helpers.Sar(l.Price))</span>
+              @await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "condition", ["value"] = l.ItemCondition }, new Dictionary<string, object?> {  })
+            </div>
+            <div class="seller-row">
+              <span class="seller"><span class="avatar">@(l.Seller.Initials)</span>@(l.Seller.ShortName)</span>
+              <span class="rating"><i class="bi bi-star-fill"></i>@(ratingTxt) <span class="muted">(@(stats["reviews"]))</span></span>
+            </div>
+            <div class="ref" style="margin-top:10px;">@(l.Reference)</div>
+          </div>
+        </a>
+</text>} else if (l.IsService()) {<text>
+        <a class="listing" href="@(Blade.Route("listings.show", l))">
+          <div class="svc-media">
+            <i class="bi @(Helpers.CategoryIcon(l.Category.CategoryName))" style="font-size:38px;"></i>
+            <span class="eyebrow" style="color:#4B2A9B;">Student service</span>
+            <span class="badge-type svc">Service</span>
+            @if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat">Featured</span></text>}
+          </div>
+          <div class="listing-body">
+            <div class="listing-cat">@(l.Category.CategoryName)</div>
+            <div class="listing-title">@(l.Title)</div>
+            <div class="price-row">
+              <span class="price">@(Helpers.Sar(l.Price))<span class="muted" style="font-size:13px;font-family:'IBM Plex Sans';"> / @(l.UnitLabel)</span></span>
+              <span class="pill @(l.StatusPill)">@(l.StatusLabel)</span>
+            </div>
+            <div class="seller-row">
+              <span class="seller"><span class="avatar-sm">@(l.Seller.Initials)</span>@(l.Seller.ShortName)</span>
+              <span class="rating"><i class="bi bi-star-fill"></i>@(ratingTxt) <span class="muted">(@(stats["reviews"]))</span></span>
+            </div>
+            <div class="ref" style="margin-top:9px;">@(l.Reference)</div>
+          </div>
+        </a>
+</text>} else {<text>
+        <a class="listing" href="@(Blade.Route("listings.show", l))">
+          <div class="listing-media">
+            <img src="@(l.CoverUrl)" alt="@(l.Title)" class="listing-photo">
+            @if (Php.Truthy(l.FeaturedNow)) {<text><span class="badge-feat">Featured</span></text>}
+            <span class="badge-type">Item</span>
+          </div>
+          <div class="listing-body">
+            <div class="listing-cat">@(l.Category.CategoryName)</div>
+            <div class="listing-title">@(l.Title)</div>
+            <div class="price-row">
+              <span class="price">@(Helpers.Sar(l.Price))<span class="muted" style="font-size:13px;font-family:'IBM Plex Sans';"></span></span>
+              @await Html.ComponentAsync("pill", new Dictionary<string, object?> { ["kind"] = "condition", ["value"] = l.ItemCondition }, new Dictionary<string, object?> {  })
+            </div>
+            <div class="seller-row">
+              <span class="seller"><span class="avatar-sm">@(l.Seller.Initials)</span>@(l.Seller.ShortName)</span>
+              <span class="rating"><i class="bi bi-star-fill"></i>@(ratingTxt) <span class="muted">(@(stats["reviews"]))</span></span>
+            </div>
+            <div class="ref" style="margin-top:9px;">@(l.Reference)</div>
+          </div>
+        </a>
+</text>}
